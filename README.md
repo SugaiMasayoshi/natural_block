@@ -156,7 +156,9 @@ NaturalBlockParser.parse(':@https://example.com:@ を参照');
 
 A payload that takes an argument is written `name(<argument>)`, as
 `image(<source>)` is. `payloadArgument(text, 'note')` gives what is inside
-`note(...)`, or null when the text is not one.
+`note(...)`, or null when the text is not one. `payloadParts(text)` gives
+the name and the argument at once, `(name: 'note', argument: 'say this')`,
+so payloads can be told apart by name.
 
 ### Raw regions
 

@@ -1,5 +1,9 @@
 ## Unreleased
 
+- `payloadParts(payload)` gives a payload's name and the argument between
+  its parentheses at once, so a caller can tell its payloads apart by name:
+  `image(a.png)` is `(name: 'image', argument: 'a.png')`, and `page` is
+  `(name: 'page', argument: null)`.
 - Breaking: a spacer is a line of `|` alone, with nothing after it, where
   spaces after it were ignored and, in a row's cell, a `^` could follow it.
   A line of `|  ` is text, as a `~` with spaces after it is, and the `^`

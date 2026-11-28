@@ -150,7 +150,8 @@ NaturalBlockParser.parse(':@https://example.com:@ を参照');
 
 引数を取る中身は、`image(<source>)` と同じく `name(<引数>)` と書きます。
 `payloadArgument(text, 'note')` は `note(...)` の括弧の中を返し、そうでない文字
-なら null を返します。
+なら null を返します。`payloadParts(text)` は名前と引数を一度に返すので
+（`(name: 'note', argument: 'say this')`）、名前で中身を見分けられます。
 
 ### raw の区間
 
