@@ -50,8 +50,6 @@ RawNode? parseRawNode(SourceCursor cursor) {
     decoration: style,
     start: start,
     end: cursor.position,
-    textStart: contentStart,
-    textEnd: contentEnd,
   );
 }
 
@@ -76,8 +74,6 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
     decoration: style,
     start: start,
     end: cursor.position,
-    textStart: contentStart,
-    textEnd: contentEnd,
   );
 }
 

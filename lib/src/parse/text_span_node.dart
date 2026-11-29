@@ -15,11 +15,10 @@ import 'decoration.dart';
   final start = cursor.position;
   var style = incoming;
   if (clusterAt(cursor)) style = parseCluster(cursor, style);
-  final textStart = cursor.position;
 
   final escapable = {...place.boundaries, clusterChar, escapeChar};
   final text = StringBuffer();
-  var literalStart = textStart;
+  var literalStart = cursor.position;
 
   void endLiteral() {
     text.write(cursor.source.substring(literalStart, cursor.position));
@@ -48,8 +47,6 @@ import 'decoration.dart';
     decoration: style,
     start: start,
     end: cursor.position,
-    textStart: textStart,
-    textEnd: cursor.position,
   );
   return (span, style);
 }
