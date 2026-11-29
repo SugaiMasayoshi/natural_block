@@ -7,6 +7,11 @@ class SourceCursor {
 
   SourceCursor(String source) : source = normalizeSource(source);
 
+  SourceCursor._at(this.source, this._position);
+
+  /// A cursor at the same place, to read ahead without moving this one.
+  SourceCursor copy() => SourceCursor._at(source, _position);
+
   int get position => _position;
 
   bool get isEnd => _position >= source.length;

@@ -6,15 +6,18 @@ import 'decoration.dart';
 
 const _blockFence = 3;
 
-/// Whether a raw block opens at [index], the start of a line or a cell: a
+/// Whether a raw block opens at the cursor, the start of a line or a cell: a
 /// fence of three or more backticks, after any decoration, that does not
 /// close on its own line.
-bool rawBlockAt(String source, int index) {
-  final fenceStart = skipClusters(source, index);
-  final fence = _fenceAt(source, fenceStart);
+bool rawBlockAt(SourceCursor cursor) {
+  final ahead = cursor.copy();
+  if (clusterAt(ahead)) parseCluster(ahead, const SpanDecoration());
+  final source = ahead.source;
+  final fence = _fenceAt(source, ahead.position);
   if (fence < _blockFence) return false;
-  final lineEnd = _lineEndFrom(source, fenceStart);
-  return _closerIn(source, fenceStart + fence, lineEnd, fence) == null;
+  final fenceEnd = ahead.position + fence;
+  return _closerIn(source, fenceEnd, _lineEndFrom(source, fenceEnd), fence) ==
+      null;
 }
 
 /// A block takes the decoration written before its fence, and runs from the
