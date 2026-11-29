@@ -1,6 +1,7 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
+import '../source_mark.dart';
 
 /// How many `|` the spacer at [position] is written with, or null when there
 /// is none: `|` alone on its line.
@@ -22,6 +23,7 @@ SpacerNode? parseSpacerNode(SourceCursor cursor, TextPlace place) {
   final flex = spacerAt(cursor.source, cursor.position, place);
   if (flex == null) return null;
   final start = cursor.position;
+  cursor.mark(SourceMarkKind.spacer, start, start + flex);
   cursor.jumpTo(start + flex);
   return SpacerNode(flex: flex, start: start, end: cursor.position);
 }

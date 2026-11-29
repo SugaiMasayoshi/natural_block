@@ -2,6 +2,7 @@ import '../horizontal_align.dart';
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
+import '../source_mark.dart';
 import 'align.dart';
 import 'column_node.dart';
 import 'spacer_node.dart';
@@ -11,7 +12,7 @@ import 'spacer_node.dart';
 ///
 /// [start] is where the row began, before its alignment marker.
 RowNode parseRowNode(SourceCursor cursor, HorizontalAlign align, int start) {
-  cursor.take();
+  cursor.takeAs(SourceMarkKind.row);
 
   final cells = <CellNode>[];
   while (true) {
@@ -26,7 +27,7 @@ RowNode parseRowNode(SourceCursor cursor, HorizontalAlign align, int start) {
     );
     if (cursor.isEnd) break;
 
-    cursor.take();
+    cursor.takeAs(SourceMarkKind.row);
     if (cursor.isEnd) break;
     if (cursor.peek == '\n') {
       cursor.take();

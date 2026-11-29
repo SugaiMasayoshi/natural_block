@@ -1,6 +1,7 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
+import '../source_mark.dart';
 import '../span_decoration.dart';
 import 'decoration.dart';
 
@@ -40,6 +41,9 @@ RawNode? parseRawNode(SourceCursor cursor) {
   }
   final closed = lineStart < source.length;
   final contentEnd = closed ? lineStart - 1 : source.length;
+  cursor.mark(SourceMarkKind.fence, fenceEnd - fence, fenceEnd);
+  cursor.mark(SourceMarkKind.raw, fenceEnd, contentEnd, style);
+  if (closed) cursor.mark(SourceMarkKind.fence, lineStart, lineStart + fence);
   cursor.jumpTo(closed ? lineStart + fence : source.length);
 
   if (contentEnd <= contentStart) return null;
@@ -62,6 +66,9 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
   final contentStart = start + fence;
   final lineEnd = _lineEndFrom(source, contentStart);
   final closer = _closerIn(source, contentStart, lineEnd, fence);
+  cursor.mark(SourceMarkKind.fence, start, contentStart);
+  cursor.mark(SourceMarkKind.raw, contentStart, closer ?? lineEnd, style);
+  if (closer != null) cursor.mark(SourceMarkKind.fence, closer, closer + fence);
   cursor.jumpTo(closer == null ? lineEnd : closer + fence);
 
   final text = source.substring(contentStart, closer ?? lineEnd);

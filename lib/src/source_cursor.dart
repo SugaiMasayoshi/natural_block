@@ -1,15 +1,21 @@
 import 'normalize_source.dart';
+import 'source_mark.dart';
+import 'span_decoration.dart';
 
 class SourceCursor {
   final String source;
 
   int _position = 0;
 
+  /// What each stretch read so far is, in order.
+  final List<SourceMark> marks = [];
+
   SourceCursor(String source) : source = normalizeSource(source);
 
   SourceCursor._at(this.source, this._position);
 
-  /// A cursor at the same place, to read ahead without moving this one.
+  /// A cursor at the same place, to read ahead without moving this one, with
+  /// marks of its own.
   SourceCursor copy() => SourceCursor._at(source, _position);
 
   int get position => _position;
@@ -27,28 +33,26 @@ class SourceCursor {
 
   void jumpTo(int index) => _position = index;
 
-  String read(Set<String> markup) {
-    final buffer = StringBuffer();
-    var literalStart = _position;
-
-    while (_position < source.length) {
-      final char = source[_position];
-      final next = peekAt(1);
-
-      final escapes = char == r'\' && (next == r'\' || markup.contains(next));
-      if (escapes) {
-        buffer.write(source.substring(literalStart, _position));
-        literalStart = _position + 1;
-        _position += 2;
-        continue;
+  /// Marks [start] to [end] as [kind], a mark for each line it spans.
+  void mark(
+    SourceMarkKind kind,
+    int start,
+    int end, [
+    SpanDecoration? decoration,
+  ]) {
+    var lineStart = start;
+    for (var index = start; index <= end; index++) {
+      if (index < end && source[index] != '\n') continue;
+      if (lineStart < index) {
+        marks.add(SourceMark(kind, lineStart, index, decoration));
       }
-
-      if (char == '\n' || markup.contains(char)) break;
-
-      _position += 1;
+      lineStart = index + 1;
     }
+  }
 
-    buffer.write(source.substring(literalStart, _position));
-    return buffer.toString();
+  /// Takes the next character and marks it as [kind].
+  String takeAs(SourceMarkKind kind) {
+    mark(kind, _position, _position + 1);
+    return take();
   }
 }

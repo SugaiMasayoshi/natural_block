@@ -1,5 +1,12 @@
 ## Unreleased
 
+- `NaturalBlockParser.parseWithMarks(source)` gives the tree together with
+  what each stretch of the source is, as `SourceMark`s in order: the text
+  runs draw, with their decoration, raw text, and the markup the tree leaves
+  out (`<`, `^`, `~`, `|`, fences, clusters and escapes). Every character
+  but a line break is in exactly one mark, and no mark crosses a line, so an
+  editor colors the source from them without reading the markup again.
+
 - `\<`, `\=` and `\>` at the start of any line of a cell escape the marker,
   as the README says, where only the head of a cell did and a later line
   of the cell kept the backslash.

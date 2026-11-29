@@ -56,6 +56,32 @@ void main() {
     }
   });
 
+  test('marks lie in order, each within a line, and hold every character '
+      'but the line breaks', () {
+    for (final source in sources) {
+      final (:marks, document: _) = NaturalBlockParser.parseWithMarks(source);
+      SourceMark? previous;
+      for (final mark in marks) {
+        final written = source.substring(mark.start, mark.end);
+        final inOrder =
+            (previous?.end ?? 0) <= mark.start && mark.start < mark.end;
+        expect(inOrder && !written.contains('\n'), isTrue, reason: source);
+        final splitText =
+            mark.kind == SourceMarkKind.text &&
+            previous?.kind == SourceMarkKind.text &&
+            previous?.end == mark.start &&
+            previous?.decoration == mark.decoration;
+        expect(splitText, isFalse, reason: source);
+        previous = mark;
+      }
+      expect(
+        marks.map((mark) => source.substring(mark.start, mark.end)).join(),
+        source.replaceAll('\n', ''),
+        reason: source,
+      );
+    }
+  });
+
   test('a line break written as CRLF or CR parses as LF', () {
     for (final source in sources.where((s) => s.contains('\n'))) {
       final expected = NaturalBlockParser.parse(source);

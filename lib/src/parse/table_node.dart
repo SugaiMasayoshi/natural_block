@@ -1,6 +1,7 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
+import '../source_mark.dart';
 import 'table_row_node.dart';
 
 /// Whether a `~` stands alone on the line starting at [position], which
@@ -12,7 +13,7 @@ bool tableAt(String source, int position) =>
 
 TableNode? parseTableNode(SourceCursor cursor) {
   final start = cursor.position;
-  cursor.take();
+  cursor.takeAs(SourceMarkKind.table);
   if (cursor.peek == '\n') cursor.take();
 
   final rows = <TableRowNode>[];
@@ -28,7 +29,7 @@ TableNode? parseTableNode(SourceCursor cursor) {
       'table row parse made no progress at ${cursor.position}',
     );
   }
-  if (!cursor.isEnd) cursor.take();
+  if (!cursor.isEnd) cursor.takeAs(SourceMarkKind.table);
 
   if (rows.isEmpty) return null;
   return TableNode(children: rows, start: start, end: cursor.position);

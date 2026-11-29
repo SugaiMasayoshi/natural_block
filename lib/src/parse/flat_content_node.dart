@@ -1,6 +1,7 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
+import '../source_mark.dart';
 import 'layout_node.dart';
 import 'raw.dart';
 import 'table_node.dart';
@@ -21,7 +22,7 @@ FlatContentNode? parseFlatContentNode(
         (alignMarkers.containsKey(cursor.peekAt(1)) ||
             layoutOpensAt(cursor.source, markupStart, place) ||
             tableAt(cursor.source, markupStart));
-    if (escapesMarkup) cursor.take();
+    if (escapesMarkup) cursor.takeAs(SourceMarkKind.escape);
   }
   return parseTextNode(cursor, place);
 }
