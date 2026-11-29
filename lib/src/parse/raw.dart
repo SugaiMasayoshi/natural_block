@@ -16,9 +16,7 @@ bool rawBlockAt(SourceCursor cursor) {
   final source = ahead.source;
   final fence = _fenceAt(source, ahead.position);
   if (fence < _blockFence) return false;
-  final fenceEnd = ahead.position + fence;
-  return _closerIn(source, fenceEnd, _lineEndFrom(source, fenceEnd), fence) ==
-      null;
+  return _closerOnLine(source, ahead.position + fence, fence) == null;
 }
 
 /// A block takes the decoration written before its fence, and runs from the
@@ -64,14 +62,14 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
   final source = cursor.source;
   final fence = _fenceAt(source, start);
   final contentStart = start + fence;
-  final lineEnd = _lineEndFrom(source, contentStart);
-  final closer = _closerIn(source, contentStart, lineEnd, fence);
+  final closer = _closerOnLine(source, contentStart, fence);
+  final contentEnd = closer ?? _lineEndFrom(source, contentStart);
   cursor.mark(SourceMarkKind.fence, start, contentStart);
-  cursor.mark(SourceMarkKind.raw, contentStart, closer ?? lineEnd, style);
+  cursor.mark(SourceMarkKind.raw, contentStart, contentEnd, style);
   if (closer != null) cursor.mark(SourceMarkKind.fence, closer, closer + fence);
-  cursor.jumpTo(closer == null ? lineEnd : closer + fence);
+  cursor.jumpTo(closer == null ? contentEnd : closer + fence);
 
-  final text = source.substring(contentStart, closer ?? lineEnd);
+  final text = source.substring(contentStart, contentEnd);
   if (text.isEmpty) return null;
   return RawSpanNode(
     text: text,
@@ -79,7 +77,7 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
     start: start,
     end: cursor.position,
     textStart: contentStart,
-    textEnd: closer ?? lineEnd,
+    textEnd: contentEnd,
   );
 }
 
@@ -96,10 +94,10 @@ int _lineEndFrom(String source, int index) {
   return lineBreak == -1 ? source.length : lineBreak;
 }
 
-/// Where a run of exactly [fence] backticks starts between [from] and [to].
-int? _closerIn(String source, int from, int to, int fence) {
+/// Where a run of exactly [fence] backticks starts on the line from [from].
+int? _closerOnLine(String source, int from, int fence) {
   var index = from;
-  while (index < to) {
+  while (index < source.length && source[index] != '\n') {
     final run = _fenceAt(source, index);
     if (run == fence) return index;
     index += run == 0 ? 1 : run;

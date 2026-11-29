@@ -1,5 +1,9 @@
 ## Unreleased
 
+- A line with many raw regions on it parses in time that grows with its
+  length, where it grew with the square of it: looking for a closing fence
+  stops at the end of the line instead of finding the end first.
+
 - `NaturalBlockParser.parseWithMarks(source)` gives the tree together with
   what each stretch of the source is, as `SourceMark`s in order: the text
   runs draw, with their decoration, raw text, and the markup the tree leaves
