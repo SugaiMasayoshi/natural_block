@@ -77,6 +77,25 @@ void main() {
     ]);
   });
 
+  test('a run knows where its text is written, without cluster or fences', () {
+    const source = 'a :+b\\:c `d` :*``e``\n:!```\nx\ny\n```\n``f';
+    final document = NaturalBlockParser.parse(source);
+    expect(
+      [
+        for (final node in document.descendants)
+          switch (node) {
+            InlineNode(:final textStart?, :final textEnd?) ||
+            RawNode(
+              :final textStart?,
+              :final textEnd?,
+            ) => source.substring(textStart, textEnd),
+            _ => null,
+          },
+      ].nonNulls,
+      ['a ', 'b\\:c ', 'd', ' ', 'e', 'x\ny', 'f'],
+    );
+  });
+
   test('a raw block keeps its fences', () {
     expect(spans('```\nx\n```'), [
       'DocumentNode ```\nx\n```',

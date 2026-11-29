@@ -1,5 +1,10 @@
 ## Unreleased
 
+- A `TextSpanNode`, `RawSpanNode` and `RawNode` read from source has
+  `textStart` and `textEnd`: where its text is written, after the cluster
+  that opens a run and inside a raw region's fences, so an editor can mark
+  the text without reading the markup again. Like `start` and `end`, they
+  are null for a node built by hand and take no part in equality.
 - `payloadParts(payload)` gives a payload's name and the argument between
   its parentheses at once, so a caller can tell its payloads apart by name:
   `image(a.png)` is `(name: 'image', argument: 'a.png')`, and `page` is

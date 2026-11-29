@@ -12,6 +12,7 @@ import 'decoration.dart';
   final start = cursor.position;
   var style = incoming;
   if (clusterAt(cursor)) style = parseCluster(cursor, style);
+  final textStart = cursor.position;
   final markup = {...place.boundaries, clusterChar};
 
   final text = StringBuffer();
@@ -31,6 +32,8 @@ import 'decoration.dart';
     decoration: style,
     start: start,
     end: cursor.position,
+    textStart: textStart,
+    textEnd: cursor.position,
   );
   return (span, style);
 }

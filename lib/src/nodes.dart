@@ -225,11 +225,19 @@ final class RawNode extends FlatContentNode {
 
   final SpanDecoration decoration;
 
+  /// Where [text] lies in the source, as [start] and [end] are counted:
+  /// inside the fences, without the line breaks next to them. Null for a
+  /// node built by hand, and no part of equality.
+  final int? textStart;
+  final int? textEnd;
+
   RawNode({
     required this.text,
     this.decoration = const SpanDecoration(),
     super.start,
     super.end,
+    this.textStart,
+    this.textEnd,
   }) : assert(text.isNotEmpty, 'an empty raw region contributes no node');
 
   @override
@@ -347,18 +355,33 @@ sealed class InlineNode extends NaturalBlockNode {
 
   final SpanDecoration decoration;
 
+  /// Where [text] is written in the source, as [start] and [end] are
+  /// counted: after the cluster that opens a run, inside a raw region's
+  /// fences. Escapes inside count as written. Null for a node built by hand,
+  /// and no part of equality.
+  final int? textStart;
+  final int? textEnd;
+
   InlineNode({
     required this.text,
     this.decoration = const SpanDecoration(),
     super.start,
     super.end,
+    this.textStart,
+    this.textEnd,
   });
 }
 
 /// A run of text with one decoration.
 final class TextSpanNode extends InlineNode {
-  TextSpanNode({required super.text, super.decoration, super.start, super.end})
-    : assert(text.isNotEmpty, 'an empty run contributes no node');
+  TextSpanNode({
+    required super.text,
+    super.decoration,
+    super.start,
+    super.end,
+    super.textStart,
+    super.textEnd,
+  }) : assert(text.isNotEmpty, 'an empty run contributes no node');
 
   @override
   String toString() => 'TextSpanNode(text: $text, decoration: $decoration)';
@@ -379,9 +402,18 @@ final class TextSpanNode extends InlineNode {
 /// a line. Its [decoration] is the one in effect around it, which its text
 /// does not change.
 final class RawSpanNode extends InlineNode {
-  RawSpanNode({required super.text, super.decoration, super.start, super.end})
-    : assert(text.isNotEmpty, 'an empty raw region contributes no node'),
-      assert(!text.contains('\n'), 'a raw region with a line break is a block');
+  RawSpanNode({
+    required super.text,
+    super.decoration,
+    super.start,
+    super.end,
+    super.textStart,
+    super.textEnd,
+  }) : assert(text.isNotEmpty, 'an empty raw region contributes no node'),
+       assert(
+         !text.contains('\n'),
+         'a raw region with a line break is a block',
+       );
 
   @override
   String toString() => 'RawSpanNode(text: $text, decoration: $decoration)';
