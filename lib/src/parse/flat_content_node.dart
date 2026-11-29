@@ -14,12 +14,14 @@ FlatContentNode? parseFlatContentNode(
   required bool atLineStart,
 }) {
   if (atLineStart) {
-    if (rawBlockAt(cursor.source, cursor.position)) return parseRawNode(cursor);
-    final escapedMarker =
+    if (rawBlockAt(cursor)) return parseRawNode(cursor);
+    final markupStart = cursor.position + 1;
+    final escapesMarkup =
         cursor.peek == escapeChar &&
-        (layoutOpensAt(cursor.source, cursor.position + 1, place) ||
-            tableAt(cursor.source, cursor.position + 1));
-    if (escapedMarker) cursor.take();
+        (alignMarkers.containsKey(cursor.peekAt(1)) ||
+            layoutOpensAt(cursor.source, markupStart, place) ||
+            tableAt(cursor.source, markupStart));
+    if (escapesMarkup) cursor.take();
   }
   return parseTextNode(cursor, place);
 }

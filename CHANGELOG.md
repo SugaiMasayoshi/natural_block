@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `\<`, `\=` and `\>` at the start of any line of a cell escape the marker,
+  as the README says, where only the head of a cell did and a later line
+  of the cell kept the backslash.
 - A `TextSpanNode`, `RawSpanNode` and `RawNode` read from source has
   `textStart` and `textEnd`: where its text is written, after the cluster
   that opens a run and inside a raw region's fences, so an editor can mark
