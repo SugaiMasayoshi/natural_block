@@ -10,21 +10,20 @@ TableCellNode parseTableCellNode(SourceCursor cursor) {
   final align = parseAlign(cursor);
   final children = <FlatContentNode>[];
 
-  var atLineStart = false;
-  bool closesTable() => atLineStart && tableAt(cursor.source, cursor.position);
-  var atCellStart = true;
-
-  while (!cursor.isEnd && cursor.peek != rowChar && !closesTable()) {
+  var atLineStart = true;
+  while (!cursor.isEnd && cursor.peek != rowChar) {
     final before = cursor.position;
     final content = parseFlatContentNode(
       cursor,
       TextPlace.tableCell,
-      atLineStart: atLineStart || atCellStart,
+      atLineStart: atLineStart,
     );
-    atCellStart = false;
     if (content != null) children.add(content);
     atLineStart = cursor.peek == '\n';
-    if (atLineStart) cursor.take();
+    if (atLineStart) {
+      cursor.take();
+      if (tableAt(cursor.source, cursor.position)) break;
+    }
     assert(
       cursor.position > before,
       'cell content parse made no progress at ${cursor.position}',
