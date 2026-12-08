@@ -40,7 +40,8 @@ compares structurally:
   `ColumnNode`s and `SpacerNode`s, as a document does.
 - A `ColumnNode` holds content: `TextNode`, `RawNode`, and `TableNode`.
 - A `TextNode` is one line, holding `TextSpanNode`s (text with a
-  `SpanDecoration`) and `RawSpanNode`s. A blank line holds none.
+  `SpanDecoration`), `CustomSpanNode`s (a custom's payload) and
+  `RawSpanNode`s. A blank line holds none.
 - A `TableNode` holds `TableRowNode`s of `TableCellNode`s, and `columns`
   holds each column's alignment.
 
@@ -50,15 +51,27 @@ break dropped, which `normalizeSource` returns. Positions take no part in
 equality. `descendants` returns every node below a node, in the order they
 were written.
 
+A `CustomSpanNode` also records in `closingEnd` where the `:@` that closes
+it ends. From `start` to `closingEnd` is all the custom takes in the source.
+For a custom that the end of a line or a cell ends unclosed, it is `end`.
+
 ```dart
-final source = ':@page:@';
+final source = 'before :@page:@ after';
 final document = NaturalBlockParser.parse(source);
 for (final node in document.descendants) {
-  if (node case TextSpanNode(:final start?, :final end?)) {
-    print(normalizeSource(source).substring(start, end));
+  if (node case CustomSpanNode(:final start?, :final closingEnd?)) {
+    print(normalizeSource(source).substring(start, closingEnd)); // :@page:@
   }
 }
 ```
+
+A `DocumentNode`'s `marks` say what each stretch of the source is, in order,
+as `SourceMark`s: the text runs draw, customs' payloads, raw text, and the
+markup the tree leaves out (`<`, `^`, `~`, `|`, fences, clusters and
+escapes). Every character but a line break is in exactly one mark, and no
+mark crosses a line, so an editor colors the source from them without
+reading the markup again. A document built by hand has none, and marks take
+no part in equality.
 
 ## Syntax
 
@@ -148,7 +161,10 @@ reset -- `:!:*` leaves only emphasis.
 
 Without a `:` in front, `+ - ! % * @` are ordinary text.
 
-A custom run's text is its whole payload, such as a URL or an image path:
+A custom run's text is its whole payload, such as a URL or an image path.
+Size and tone clusters apply to a custom as to any run, so
+`:--@image(a.png):@` is a custom two steps smaller. A raw region inside a
+custom stays raw, drawn as written:
 
 ```dart
 NaturalBlockParser.parse(':@https://example.com:@ を参照');

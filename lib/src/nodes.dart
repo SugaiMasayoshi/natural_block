@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'horizontal_align.dart';
 import 'normalize_source.dart';
+import 'source_mark.dart';
 import 'span_decoration.dart';
 
 /// A node of the tree the parser returns. Nodes are immutable and compare by
@@ -34,6 +35,7 @@ sealed class NaturalBlockNode {
       RawNode() ||
       SpacerNode() ||
       TextSpanNode() ||
+      CustomSpanNode() ||
       RawSpanNode() => const <NaturalBlockNode>[],
     };
     for (final child in children) {
@@ -49,12 +51,24 @@ const _childrenEquality = ListEquality<NaturalBlockNode>();
 final class DocumentNode extends NaturalBlockNode {
   final List<LayoutNode> children;
 
-  DocumentNode({List<LayoutNode> children = const [], super.start, super.end})
-    : children = List.unmodifiable(children),
-      assert(
-        children.every((c) => c is! ColumnNode || c.children.isNotEmpty),
-        'an empty block contributes no node',
-      );
+  /// What each stretch of the source is, in order: the text runs draw, the
+  /// customs, raw text, and the markup the tree leaves out, for an editor to
+  /// color. Every character but a line break is in exactly one mark, and no
+  /// mark crosses a line. Empty for a document built by hand, and no part of
+  /// equality.
+  final List<SourceMark> marks;
+
+  DocumentNode({
+    List<LayoutNode> children = const [],
+    List<SourceMark> marks = const [],
+    super.start,
+    super.end,
+  }) : children = List.unmodifiable(children),
+       marks = List.unmodifiable(marks),
+       assert(
+         children.every((c) => c is! ColumnNode || c.children.isNotEmpty),
+         'an empty block contributes no node',
+       );
 
   @override
   String toString() => 'DocumentNode(children: $children)';
@@ -373,6 +387,39 @@ final class TextSpanNode extends InlineNode {
 
   @override
   int get hashCode => Object.hash(text, decoration);
+}
+
+/// A run between `:@` marks. Its [text] is the payload: what it means is the
+/// app's to decide. Its [decoration] is the one in effect on it, as for any
+/// run, so `:--@image(a.png):@` is a custom two steps smaller.
+final class CustomSpanNode extends InlineNode {
+  /// Where the `:@` that closes it ends, counted as [end] is; [end] itself
+  /// when the line or a cell ends it first. From [start] to here is all it
+  /// takes in the source, for an app that cuts it out. Null for a node built
+  /// by hand, and no part of equality.
+  final int? closingEnd;
+
+  CustomSpanNode({
+    required super.text,
+    super.decoration,
+    super.start,
+    super.end,
+    this.closingEnd,
+  }) : assert(text.isNotEmpty, 'an empty custom contributes no node');
+
+  @override
+  String toString() => 'CustomSpanNode(text: $text, decoration: $decoration)';
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CustomSpanNode &&
+        text == other.text &&
+        decoration == other.decoration;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, text, decoration);
 }
 
 /// A raw region without a line break: text taken exactly as written, inside

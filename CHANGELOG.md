@@ -4,12 +4,21 @@
   length, where it grew with the square of it: looking for a closing fence
   stops at the end of the line instead of finding the end first.
 
-- `NaturalBlockParser.parseWithMarks(source)` gives the tree together with
-  what each stretch of the source is, as `SourceMark`s in order: the text
-  runs draw, with their decoration, raw text, and the markup the tree leaves
+- A parsed `DocumentNode` has `marks`: what each stretch of the source is,
+  as `SourceMark`s in order. They are the text runs draw, with their
+  decoration, customs' payloads, raw text, and the markup the tree leaves
   out (`<`, `^`, `~`, `|`, fences, clusters and escapes). Every character
   but a line break is in exactly one mark, and no mark crosses a line, so an
   editor colors the source from them without reading the markup again.
+  A document built by hand has none, and marks take no part in equality.
+
+- Breaking: a run between `:@` marks is a `CustomSpanNode`, where it was a
+  `TextSpanNode` whose decoration had `isCustom` set; `SpanDecoration` no
+  longer has `isCustom`. A `switch` over `InlineNode` has to say what a
+  custom is. Its marks are `SourceMarkKind.custom`. A `CustomSpanNode`
+  read from source has `closingEnd`, where the `:@` that closes it ends, so
+  an app cuts the whole custom out of the source from `start` to there. A
+  raw region inside a custom is a `RawSpanNode`, drawn as written.
 
 - `\<`, `\=` and `\>` at the start of any line of a cell escape the marker,
   as the README says, where only the head of a cell did and a later line

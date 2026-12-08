@@ -2,8 +2,8 @@ import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
 import '../source_mark.dart';
-import '../span_decoration.dart';
-import 'decoration.dart';
+import 'cluster.dart';
+import 'run_style.dart';
 
 const _blockFence = 3;
 
@@ -12,7 +12,7 @@ const _blockFence = 3;
 /// close on its own line.
 bool rawBlockAt(SourceCursor cursor) {
   final ahead = cursor.copy();
-  if (clusterAt(ahead)) parseCluster(ahead, const SpanDecoration());
+  if (clusterAt(ahead)) parseCluster(ahead, const RunStyle());
   final source = ahead.source;
   final fence = _fenceAt(source, ahead.position);
   if (fence < _blockFence) return false;
@@ -25,7 +25,7 @@ bool rawBlockAt(SourceCursor cursor) {
 /// after the opening fence and the one before the closing fence are left out.
 RawNode? parseRawNode(SourceCursor cursor) {
   final start = cursor.position;
-  var style = const SpanDecoration();
+  var style = const RunStyle();
   if (clusterAt(cursor)) style = parseCluster(cursor, style);
   final source = cursor.source;
   final fence = _fenceAt(source, cursor.position);
@@ -40,14 +40,14 @@ RawNode? parseRawNode(SourceCursor cursor) {
   final closed = lineStart < source.length;
   final contentEnd = closed ? lineStart - 1 : source.length;
   cursor.mark(SourceMarkKind.fence, fenceEnd - fence, fenceEnd);
-  cursor.mark(SourceMarkKind.raw, fenceEnd, contentEnd, style);
+  cursor.mark(SourceMarkKind.raw, fenceEnd, contentEnd, style.decoration);
   if (closed) cursor.mark(SourceMarkKind.fence, lineStart, lineStart + fence);
   cursor.jumpTo(closed ? lineStart + fence : source.length);
 
   if (contentEnd <= contentStart) return null;
   return RawNode(
     text: source.substring(contentStart, contentEnd),
-    decoration: style,
+    decoration: style.decoration,
     start: start,
     end: cursor.position,
   );
@@ -55,7 +55,7 @@ RawNode? parseRawNode(SourceCursor cursor) {
 
 /// A region within one line, closed by a fence as long as the one that
 /// opened it, or by the end of the line.
-RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
+RawSpanNode? parseRawSpanNode(SourceCursor cursor, RunStyle style) {
   final start = cursor.position;
   final source = cursor.source;
   final fence = _fenceAt(source, start);
@@ -63,7 +63,7 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
   final closer = _closerOnLine(source, contentStart, fence);
   final contentEnd = closer ?? _lineEndFrom(source, contentStart);
   cursor.mark(SourceMarkKind.fence, start, contentStart);
-  cursor.mark(SourceMarkKind.raw, contentStart, contentEnd, style);
+  cursor.mark(SourceMarkKind.raw, contentStart, contentEnd, style.decoration);
   if (closer != null) cursor.mark(SourceMarkKind.fence, closer, closer + fence);
   cursor.jumpTo(closer == null ? contentEnd : closer + fence);
 
@@ -71,7 +71,7 @@ RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration style) {
   if (text.isEmpty) return null;
   return RawSpanNode(
     text: text,
-    decoration: style,
+    decoration: style.decoration,
     start: start,
     end: cursor.position,
   );

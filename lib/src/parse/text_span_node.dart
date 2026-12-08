@@ -2,51 +2,28 @@ import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
 import '../source_mark.dart';
-import '../span_decoration.dart';
-import 'decoration.dart';
+import 'run_style.dart';
+import 'run_text.dart';
 
-/// A run up to a line break, a boundary of [place] or a cluster, its text
-/// without the `\`s that keep markup as text.
-(TextSpanNode?, SpanDecoration) parseTextSpanNode(
+/// A run of text read from [start], where the cluster that opens it, if
+/// any, begins.
+TextSpanNode? parseTextSpanNode(
   SourceCursor cursor,
-  SpanDecoration incoming,
+  int start,
+  RunStyle style,
   TextPlace place,
 ) {
-  final start = cursor.position;
-  var style = incoming;
-  if (clusterAt(cursor)) style = parseCluster(cursor, style);
-
-  final escapable = {...place.boundaries, clusterChar, escapeChar};
-  final text = StringBuffer();
-  var literalStart = cursor.position;
-
-  void endLiteral() {
-    text.write(cursor.source.substring(literalStart, cursor.position));
-    cursor.mark(SourceMarkKind.text, literalStart, cursor.position, style);
-  }
-
-  while (!cursor.isEnd) {
-    final char = cursor.peek;
-    if (char == escapeChar && escapable.contains(cursor.peekAt(1))) {
-      endLiteral();
-      cursor.takeAs(SourceMarkKind.escape);
-      literalStart = cursor.position;
-      cursor.take();
-      continue;
-    }
-    final ends =
-        char == '\n' || place.boundaries.contains(char) || clusterAt(cursor);
-    if (ends) break;
-    cursor.take();
-  }
-  endLiteral();
-
-  if (text.isEmpty) return (null, style);
-  final span = TextSpanNode(
-    text: text.toString(),
-    decoration: style,
+  final text = readRunText(
+    cursor,
+    place,
+    SourceMarkKind.text,
+    style.decoration,
+  );
+  if (text.isEmpty) return null;
+  return TextSpanNode(
+    text: text,
+    decoration: style.decoration,
     start: start,
     end: cursor.position,
   );
-  return (span, style);
 }

@@ -4,6 +4,10 @@ enum SourceMarkKind {
   /// Text a run draws, with the [SourceMark.decoration] it is drawn in.
   text,
 
+  /// The payload of a custom, between `:@` marks, with the
+  /// [SourceMark.decoration] it is written in.
+  custom,
+
   /// Text between fences, drawn as written.
   raw,
 
@@ -39,7 +43,8 @@ final class SourceMark {
   final int start;
   final int end;
 
-  /// Set for [SourceMarkKind.text] and [SourceMarkKind.raw].
+  /// Set for [SourceMarkKind.text], [SourceMarkKind.custom] and
+  /// [SourceMarkKind.raw].
   final SpanDecoration? decoration;
 
   const SourceMark(this.kind, this.start, this.end, [this.decoration]);

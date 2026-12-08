@@ -1,15 +1,15 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
-import '../span_decoration.dart';
 import 'inline_node.dart';
+import 'run_style.dart';
 
 /// The runs up to the end of the line or a boundary. A line with nothing on
 /// it before a cell's end is the cell's, not a blank line.
 TextNode? parseTextNode(SourceCursor cursor, TextPlace place) {
   final start = cursor.position;
   final children = <InlineNode>[];
-  var style = const SpanDecoration();
+  var style = const RunStyle();
 
   int before;
   do {

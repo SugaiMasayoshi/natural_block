@@ -60,6 +60,8 @@ class _Show {
   String inline(InlineNode node) => switch (node) {
     TextSpanNode(:final text, :final decoration) =>
       '${quote(text)}${decorate(decoration)}',
+    CustomSpanNode(:final text, :final decoration) =>
+      '@${quote(text)}${decorate(decoration)}',
     RawSpanNode(:final text, :final decoration) =>
       'raw${quote(text)}${decorate(decoration)}',
   };
@@ -89,7 +91,6 @@ class _Show {
       if (d.sizeOffset < 0) '${d.sizeOffset}',
       if (d.tone != Tone.none) d.tone.name,
       if (d.isEmphasized) '*',
-      if (d.isCustom) '@',
     ];
     return '{${parts.join(' ')}}';
   }

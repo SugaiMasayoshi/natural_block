@@ -11,11 +11,17 @@ import 'support/show.dart';
 const _decorationRepresentative = '!';
 const _alignRepresentative = '<';
 
-/// `:` is a decoration character too, but it also opens a cluster, so it
-/// does not stand in for the others.
+/// `:` is a decoration character too, but it also opens a cluster, and `@`
+/// makes a custom, a run of its own kind, so neither stands in for the
+/// others.
 final _decorationSwaps = DecorationAction.values
     .map((action) => action.char)
-    .where((char) => char != _decorationRepresentative && char != clusterChar)
+    .where(
+      (char) =>
+          char != _decorationRepresentative &&
+          char != clusterChar &&
+          char != DecorationAction.custom.char,
+    )
     .toList();
 
 final _alignSwaps = alignMarkers.keys

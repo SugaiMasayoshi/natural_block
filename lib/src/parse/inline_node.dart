@@ -1,15 +1,24 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
-import '../span_decoration.dart';
+import 'cluster.dart';
+import 'custom_span_node.dart';
 import 'raw.dart';
+import 'run_style.dart';
 import 'text_span_node.dart';
 
-(InlineNode?, SpanDecoration) parseInlineNode(
+/// A raw region, or a run with the cluster before it, and the style in
+/// effect after it.
+(InlineNode?, RunStyle) parseInlineNode(
   SourceCursor cursor,
-  SpanDecoration style,
+  RunStyle style,
   TextPlace place,
 ) {
   if (cursor.peek == rawChar) return (parseRawSpanNode(cursor, style), style);
-  return parseTextSpanNode(cursor, style, place);
+  final start = cursor.position;
+  final runStyle = clusterAt(cursor) ? parseCluster(cursor, style) : style;
+  final InlineNode? run = runStyle.isCustom
+      ? parseCustomSpanNode(cursor, start, runStyle, place)
+      : parseTextSpanNode(cursor, start, runStyle, place);
+  return (run, runStyle);
 }

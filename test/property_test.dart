@@ -59,7 +59,7 @@ void main() {
   test('marks lie in order, each within a line, and hold every character '
       'but the line breaks', () {
     for (final source in sources) {
-      final (:marks, document: _) = NaturalBlockParser.parseWithMarks(source);
+      final marks = NaturalBlockParser.parse(source).marks;
       SourceMark? previous;
       for (final mark in marks) {
         final written = source.substring(mark.start, mark.end);
@@ -67,8 +67,8 @@ void main() {
             (previous?.end ?? 0) <= mark.start && mark.start < mark.end;
         expect(inOrder && !written.contains('\n'), isTrue, reason: source);
         final splitText =
-            mark.kind == SourceMarkKind.text &&
-            previous?.kind == SourceMarkKind.text &&
+            {SourceMarkKind.text, SourceMarkKind.custom}.contains(mark.kind) &&
+            previous?.kind == mark.kind &&
             previous?.end == mark.start &&
             previous?.decoration == mark.decoration;
         expect(splitText, isFalse, reason: source);

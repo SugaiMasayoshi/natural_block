@@ -39,8 +39,9 @@ void main() {
   セルとして `CellNode` を持ち、`CellNode` は文書と同じく `ColumnNode` と
   `SpacerNode` を持ちます。
 - `ColumnNode` は中身として `TextNode`、`RawNode`、`TableNode` を持ちます。
-- `TextNode` は1行で、`TextSpanNode`（`SpanDecoration` 付きの文字）と
-  `RawSpanNode` を持ちます。空行は何も持ちません。
+- `TextNode` は1行で、`TextSpanNode`（`SpanDecoration` 付きの文字）、
+  `CustomSpanNode`（カスタムの中身）、`RawSpanNode` を持ちます。空行は何も
+  持ちません。
 - `TableNode` は `TableCellNode` からなる `TableRowNode` を持ち、`columns` に各列
   の寄せを持ちます。
 
@@ -49,15 +50,26 @@ void main() {
 `normalizeSource` で得られます。比較に位置は含みません。`descendants` は、その
 ノードより下にあるすべてのノードを、書かれた順に返します。
 
+`CustomSpanNode` は、それに加えて、閉じる `:@` の終わりを `closingEnd` に
+持ちます。`start` から `closingEnd` までが、ソースの中でカスタムが占める範囲
+です。行やセルの終わりで閉じずに終わったカスタムでは、`end` と同じです。
+
 ```dart
-final source = ':@page:@';
+final source = '前 :@page:@ 後';
 final document = NaturalBlockParser.parse(source);
 for (final node in document.descendants) {
-  if (node case TextSpanNode(:final start?, :final end?)) {
-    print(normalizeSource(source).substring(start, end));
+  if (node case CustomSpanNode(:final start?, :final closingEnd?)) {
+    print(normalizeSource(source).substring(start, closingEnd)); // :@page:@
   }
 }
 ```
+
+`DocumentNode` の `marks` は、ソースの各区間が何かを、書かれた順に
+`SourceMark` で持ちます。描かれる文字、カスタムの中身、raw の文字と、木に
+残らない記号（`<`、`^`、`~`、`|`、フェンス、クラスタ、エスケープ）です。改行
+以外のすべての文字がちょうど1つの印に入り、行をまたぐ印はないので、エディタは
+記法を読み直さずにソースを色分けできます。手で組み立てた文書では空で、比較には
+含みません。
 
 ## 構文
 
@@ -143,6 +155,9 @@ for (final node in document.descendants) {
 前に `:` がなければ、`+ - ! % * @` はただの文字です。
 
 カスタムの区間は、文字全体がそのまま中身になります。中身は、たとえば URL や画像のパスです。
+大きさやトーンのクラスタはカスタムにも効くので、`:--@image(a.png):@` は2段
+小さいカスタムです。カスタムの中の raw の区間は、raw のまま書いたとおりに
+描かれます。
 
 ```dart
 NaturalBlockParser.parse(':@https://example.com:@ を参照');

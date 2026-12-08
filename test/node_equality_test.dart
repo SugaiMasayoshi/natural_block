@@ -184,7 +184,6 @@ void main() {
       SpanDecoration(sizeOffset: 1),
       SpanDecoration(tone: Tone.negative),
       SpanDecoration(isEmphasized: true),
-      SpanDecoration(isCustom: true),
     ];
     for (final other in others) {
       expect(other, isNot(plain));

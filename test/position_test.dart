@@ -113,4 +113,37 @@ void main() {
     expect(parsed.hashCode, built.hashCode);
     expect(built.start, isNull);
   });
+
+  test('a custom runs from its cluster to the end of the `:@` that closes '
+      'it', () {
+    String written(String source) {
+      final custom = NaturalBlockParser.parse(source).descendants
+          .whereType<CustomSpanNode>()
+          .first;
+      return normalizeSource(source)
+          .substring(custom.start!, custom.closingEnd!);
+    }
+
+    expect(written('A :@page:@ B'), ':@page:@');
+    expect(written(':--@image(a.png):@+ big'), ':--@image(a.png):@+');
+    expect(written('A :@page'), ':@page');
+    expect(written(':@a:+b:@'), ':@a');
+    expect(written('^:@a^b^'), ':@a');
+  });
+
+  test('marks tell a custom from text', () {
+    expect(
+      [for (final mark in NaturalBlockParser.parse(':@a:@ b').marks) mark.kind],
+      [
+        SourceMarkKind.cluster,
+        SourceMarkKind.custom,
+        SourceMarkKind.cluster,
+        SourceMarkKind.text,
+      ],
+    );
+  });
+
+  test('a document built by hand has no marks', () {
+    expect(DocumentNode().marks, isEmpty);
+  });
 }
