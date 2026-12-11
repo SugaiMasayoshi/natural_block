@@ -7,7 +7,7 @@ import 'table_node.dart';
 
 TableCellNode parseTableCellNode(SourceCursor cursor) {
   final start = cursor.position;
-  final align = parseAlign(cursor);
+  final align = readAlign(cursor);
   final children = <FlatContentNode>[];
 
   var atLineStart = true;

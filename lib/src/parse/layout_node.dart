@@ -21,7 +21,7 @@ LayoutNode? parseLayoutNode(SourceCursor cursor) {
     if (cursor.peek == '\n') cursor.take();
     return spacer;
   }
-  final align = parseAlign(cursor);
+  final align = readAlign(cursor);
   if (cursor.peek == rowChar) return parseRowNode(cursor, align, start);
   return parseColumnNode(cursor, align, start, TextPlace.block);
 }

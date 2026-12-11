@@ -7,7 +7,7 @@ bool clusterAt(SourceCursor cursor) =>
     cursor.peek == clusterChar &&
     DecorationAction.chars.contains(cursor.peekAt(1));
 
-RunStyle parseCluster(SourceCursor cursor, RunStyle style) {
+RunStyle applyCluster(SourceCursor cursor, RunStyle style) {
   final start = cursor.position;
   final (:end, style: result) = _readCluster(cursor.source, start, style);
   cursor.jumpTo(end);

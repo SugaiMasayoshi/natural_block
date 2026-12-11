@@ -17,7 +17,7 @@ RowNode parseRowNode(SourceCursor cursor, HorizontalAlign align, int start) {
   final cells = <CellNode>[];
   while (true) {
     final cellStart = cursor.position;
-    final cellAlign = parseAlign(cursor);
+    final cellAlign = readAlign(cursor);
     cells.add(
       _parseCell(
         cursor,

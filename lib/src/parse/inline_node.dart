@@ -16,7 +16,7 @@ import 'text_span_node.dart';
 ) {
   if (cursor.peek == rawChar) return (parseRawSpanNode(cursor, style), style);
   final start = cursor.position;
-  final runStyle = clusterAt(cursor) ? parseCluster(cursor, style) : style;
+  final runStyle = clusterAt(cursor) ? applyCluster(cursor, style) : style;
   final InlineNode? run = runStyle.isCustom
       ? parseCustomSpanNode(cursor, start, runStyle, place)
       : parseTextSpanNode(cursor, start, runStyle, place);

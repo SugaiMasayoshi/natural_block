@@ -12,7 +12,7 @@ const _blockFence = 3;
 /// close on its own line.
 bool rawBlockAt(SourceCursor cursor) {
   final ahead = cursor.copy();
-  if (clusterAt(ahead)) parseCluster(ahead, const RunStyle());
+  if (clusterAt(ahead)) applyCluster(ahead, const RunStyle());
   final source = ahead.source;
   final fence = _fenceAt(source, ahead.position);
   if (fence < _blockFence) return false;
@@ -26,7 +26,7 @@ bool rawBlockAt(SourceCursor cursor) {
 RawNode? parseRawNode(SourceCursor cursor) {
   final start = cursor.position;
   var style = const RunStyle();
-  if (clusterAt(cursor)) style = parseCluster(cursor, style);
+  if (clusterAt(cursor)) style = applyCluster(cursor, style);
   final source = cursor.source;
   final fence = _fenceAt(source, cursor.position);
   final fenceEnd = cursor.position + fence;
