@@ -1,8 +1,7 @@
 import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
-import '../source_mark.dart';
-import 'run_style.dart';
+import '../span_decoration.dart';
 import 'run_text.dart';
 
 /// A run of text read from [start], where the cluster that opens it, if
@@ -10,19 +9,14 @@ import 'run_text.dart';
 TextSpanNode? parseTextSpanNode(
   SourceCursor cursor,
   int start,
-  RunStyle style,
+  SpanDecoration decoration,
   TextPlace place,
 ) {
-  final text = readRunText(
-    cursor,
-    place,
-    SourceMarkKind.text,
-    style.decoration,
-  );
+  final text = readRunText(cursor, place, decoration);
   if (text.isEmpty) return null;
   return TextSpanNode(
     text: text,
-    decoration: style.decoration,
+    decoration: decoration,
     start: start,
     end: cursor.position,
   );

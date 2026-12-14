@@ -33,6 +33,7 @@ sealed class NaturalBlockNode {
       TableRowNode(:final children) => children,
       TableCellNode(:final children) => children,
       RawNode() ||
+      CustomNode() ||
       SpacerNode() ||
       TextSpanNode() ||
       CustomSpanNode() ||
@@ -177,7 +178,7 @@ final class CellNode extends NaturalBlockNode {
       Object.hash(runtimeType, _childrenEquality.hash(children));
 }
 
-/// What a block holds: text, a raw block or a table.
+/// What a block holds: text, a raw block, a custom block or a table.
 sealed class ContentNode extends NaturalBlockNode {
   ContentNode({super.start, super.end});
 }
@@ -237,28 +238,72 @@ final class TextNode extends FlatContentNode {
 final class RawNode extends FlatContentNode {
   final String text;
 
+  /// What follows the opening fence on its line, trimmed, such as the
+  /// language of the code; null when nothing does.
+  final String? name;
+
   final SpanDecoration decoration;
 
   RawNode({
     required this.text,
+    this.name,
     this.decoration = const SpanDecoration(),
     super.start,
     super.end,
   }) : assert(text.isNotEmpty, 'an empty raw region contributes no node');
 
   @override
-  String toString() => 'RawNode(text: $text, decoration: $decoration)';
+  String toString() =>
+      'RawNode(text: $text, name: $name, decoration: $decoration)';
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is RawNode &&
         text == other.text &&
+        name == other.name &&
         decoration == other.decoration;
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, text, decoration);
+  int get hashCode => Object.hash(runtimeType, text, name, decoration);
+}
+
+/// A raw block with `@` before its fence. What its [payload] and [text]
+/// mean is the app's to decide. Its [decoration] is the one written before
+/// its `@`, which the app uses or not.
+final class CustomNode extends FlatContentNode {
+  /// What follows the opening fence on its line, trimmed; may be empty.
+  final String payload;
+
+  /// The lines between the fences; may be empty.
+  final String text;
+
+  final SpanDecoration decoration;
+
+  CustomNode({
+    required this.payload,
+    required this.text,
+    this.decoration = const SpanDecoration(),
+    super.start,
+    super.end,
+  });
+
+  @override
+  String toString() =>
+      'CustomNode(payload: $payload, text: $text, decoration: $decoration)';
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CustomNode &&
+        payload == other.payload &&
+        text == other.text &&
+        decoration == other.decoration;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, payload, text, decoration);
 }
 
 /// A table written between `~`: rows whose columns line up.
@@ -389,22 +434,15 @@ final class TextSpanNode extends InlineNode {
   int get hashCode => Object.hash(text, decoration);
 }
 
-/// A run between `:@` marks. Its [text] is the payload: what it means is the
-/// app's to decide. Its [decoration] is the one in effect on it, as for any
-/// run, so `:--@image(a.png):@` is a custom two steps smaller.
+/// A raw region with `@` before its fence, inside a line. Its [text] is the
+/// payload: what it means is the app's to decide. Its [decoration] is the
+/// one in effect around it, which the app uses or not.
 final class CustomSpanNode extends InlineNode {
-  /// Where the `:@` that closes it ends, counted as [end] is; [end] itself
-  /// when the line or a cell ends it first. From [start] to here is all it
-  /// takes in the source, for an app that cuts it out. Null for a node built
-  /// by hand, and no part of equality.
-  final int? closingEnd;
-
   CustomSpanNode({
     required super.text,
     super.decoration,
     super.start,
     super.end,
-    this.closingEnd,
   }) : assert(text.isNotEmpty, 'an empty custom contributes no node');
 
   @override

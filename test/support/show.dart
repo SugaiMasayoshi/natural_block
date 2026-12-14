@@ -48,8 +48,11 @@ class _Show {
   String content(ContentNode node) => switch (node) {
     TextNode(children: []) => '""',
     TextNode(:final children) => children.map(inline).join(' '),
-    RawNode(:final text, :final decoration) =>
-      'Raw${quote(text)}${decorate(decoration)}',
+    RawNode(:final text, :final name, :final decoration) =>
+      'Raw${name == null ? '' : '(${quote(name)})'}${quote(text)}'
+          '${decorate(decoration)}',
+    CustomNode(:final payload, :final text, :final decoration) =>
+      'Custom(${quote(payload)})${quote(text)}${decorate(decoration)}',
     TableNode(:final children) =>
       'Table[${children.map((row) => row.children.map(tableCell).join(' / ')).join('; ')}]',
   };

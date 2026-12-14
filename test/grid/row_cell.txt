@@ -1,12 +1,12 @@
 # prefix: "^a^"
 Row[Col["a"], Col["XX"]]
-    bb  ~~  !!
+    bb  ~~  @@  !!
 Row[Col["a"], Col["X"]]
-    b^  b`  bN  bE  ~^  ~`  :^  :`  :N  :E  !^  !`  !N  !E  \\  \N  \E  <<  |^  |`
+    b^  b`  bN  bE  ~^  ~`  @^  @N  @E  :^  :`  :N  :E  !^  !`  !N  !E  \\  \N  \E  <<  |^  |`
 Row[Col["a"], Col["XY"]]
-    b~  b:  b!  b\  b<  b|  ~b  ~:  ~!  ~\  ~<  ~|  :b  :~  :\  :<  :|  !b  !~  !:  !\  !<  !|  \b  \!  |b  |~  |:  |!  |\  |<
+    b~  b@  b:  b!  b\  b<  b|  ~b  ~@  ~:  ~!  ~\  ~<  ~|  @b  @~  @:  @!  @\  @<  @|  :b  :~  :@  :\  :<  :|  !b  !~  !@  !:  !\  !<  !|  \b  \@  \!  |b  |~  |@  |:  |!  |\  |<
 Row[Col["a"], Cell[], Col["Y"]]
-    ^b  ^:  ^!  ^\
+    ^b  ^@  ^:  ^!  ^\
 Row[Col["a"], Cell[], Cell[]]
     ^^  ^~  ^<
 Row[Col["a"], Cell[], Col[""]]
@@ -16,13 +16,13 @@ Row[Col["a"], Cell[]]
 Row[Col["a"], Cell[], Cell[Space1]]
     ^|
 Row[Col["a"], Col[raw"Y"]]
-    `b  `^  `~  `:  `!  `\  `<  `|
+    `b  `^  `~  `@  `:  `!  `\  `<  `|
 Row[Col["a"], Col[""]]
-    ``  `N  `E  ::  :!  <`
+    ``  `N  `E  @`  ::  :!  <`
 Row[Col["a"], Col["Y"]]
-    \^  \~  \`  \:  \<  \|  <b  <:  <!  <\
+    \^  \~  \`  \:  \<  \|  <b  <@  <:  <!  <\
 Row[Col["a"]], Col["Y"]
-    Nb  N:  N!  N\
+    Nb  N@  N:  N!  N\
 Row[Col["a"]], Row[Cell[]]
     N^
 Row[Col["a"]]

@@ -112,7 +112,10 @@ void main() {
     '``a `b` c``': 'Col[raw"a `b` c"]',
     'x `a``b` y': 'Col["x " raw"a``b" " y"]',
     '```\nx\n``` c': 'Col[Raw"x", " c"]',
-    '```dart\nx\n```': r'Col[Raw"dart\nx"]',
+    '```dart\nx\n```': 'Col[Raw("dart")"x"]',
+    '``` dart \nx\n```': 'Col[Raw("dart")"x"]',
+    '```dart\n```': '(empty)',
+    '`@override` です': 'Col[raw"@override" " です"]',
     '`make` で実行': 'Col[raw"make" " で実行"]',
     ':+```\nx\n```': 'Col[Raw"x"{+1}]',
     '=:!*```\nx\n```': 'Col=[Raw"x"{negative *}]',
@@ -137,19 +140,35 @@ void main() {
     ':%a': 'Col["a"{positive}]',
     ':!%a': 'Col["a"{positive}]',
     ':*a': 'Col["a"{*}]',
-    ':@a': 'Col[@"a"]',
-    ':+@a:@ b': 'Col[@"a"{+1} " b"{+1}]',
-    ':@a `x` b:@ c': 'Col[@"a " raw"x" @" b" " c"]',
     ':!赤:!黒': 'Col["赤"{negative} "黒"]',
     ':!*a': 'Col["a"{negative *}]',
     ':!:*a': 'Col["a"{*}]',
-    ':+!*@::a': 'Col["a"{+1}]',
-    ':@https://example.com:@ を参照': 'Col[@"https://example.com" " を参照"]',
+    ':+!*::a': 'Col["a"{+1}]',
+    ':@a:@': 'Col[":@a:@"]',
     'C++ 10-20 100% you@example.com': 'Col["C++ 10-20 100% you@example.com"]',
     '10~20人、月~金': 'Col["10~20人、月~金"]',
     '^:++大^右^': 'Row[Col["大"{+2}], Col["右"]]',
     ':!赤\n黒': 'Col["赤"{negative}, "黒"]',
     ':++見出し\n\n=本文': 'Col["見出し"{+2}, ""], Col=["本文"]',
+  });
+
+  _table('customs', {
+    '@`https://example.com` を参照': 'Col[@"https://example.com" " を参照"]',
+    '@`10:30 :-) a^b`': 'Col[@"10:30 :-) a^b"]',
+    '^@`a^b` c^d^': 'Row[Col[@"a^b" " c"], Col["d"]]',
+    '@``a`b`` c': 'Col[@"a`b" " c"]',
+    '@`page': 'Col[@"page"]',
+    'a @`': 'Col["a "]',
+    'a@b @ `c`': 'Col["a@b @ " raw"c"]',
+    ':-- 詳しくは @`link(a.html)` を参照':
+        'Col[" 詳しくは "{-2} @"link(a.html)"{-2} " を参照"{-2}]',
+    '@```note(話す速さ)\nここは\nゆっくり\n```': r'Col[Custom("note(話す速さ)")"ここは\nゆっくり"]',
+    '@```page\n```\nB': 'Col[Custom("page")"", "B"]',
+    '@```\nx': 'Col[Custom("")"x"]',
+    ':+@```note\nx\n```': 'Col[Custom("note")"x"{+1}]',
+    '^@```note\nx\n```^': 'Row[Col[Custom("note")"x"]]',
+    '@```a```': 'Col[@"a"]',
+    'b @```note\nx': 'Col["b " @"note", "x"]',
   });
 
   _table('escapes', {
@@ -165,6 +184,10 @@ void main() {
     r'C:\Users\you': r'Col["C:\\Users\\you"]',
     r':---\%off': 'Col["%off"{-3}]',
     r'100\%': r'Col["100\\%"]',
+    r'\@`a`': 'Col["@" raw"a"]',
+    r'\@```note': 'Col["@" raw"note"]',
+    '\\@```note\nx\n```\nB': 'Col["@" raw"note", "x", Raw"B"]',
+    r'a\@b': r'Col["a\\@b"]',
   });
 
   _table('newlines and whitespace', {

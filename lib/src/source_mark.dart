@@ -4,8 +4,8 @@ enum SourceMarkKind {
   /// Text a run draws, with the [SourceMark.decoration] it is drawn in.
   text,
 
-  /// The payload of a custom, between `:@` marks, with the
-  /// [SourceMark.decoration] it is written in.
+  /// The text of a custom, with the [SourceMark.decoration] in effect where
+  /// it is written.
   custom,
 
   /// Text between fences, drawn as written.
@@ -26,7 +26,7 @@ enum SourceMarkKind {
   /// The `|`s of a spacer.
   spacer,
 
-  /// The backticks around raw text.
+  /// The backticks around raw text and customs, and a custom's `@`.
   fence,
 
   /// A `:`-led cluster of decoration.

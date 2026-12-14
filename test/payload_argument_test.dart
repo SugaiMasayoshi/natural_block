@@ -35,4 +35,19 @@ void main() {
       expect(payloadArgument(text, 'note'), argument, reason: '"$text"');
     }
   });
+
+  test('splitArguments splits at commas and trims each value', () {
+    const expected = <String, List<String>>{
+      'a.png, 0.5': ['a.png', '0.5'],
+      'a.png': ['a.png'],
+      ' 40 ,120 ': ['40', '120'],
+      'a,,b': ['a', '', 'b'],
+      '': [],
+      ' ': [],
+    };
+
+    for (final MapEntry(key: text, value: values) in expected.entries) {
+      expect(splitArguments(text), values, reason: '"$text"');
+    }
+  });
 }

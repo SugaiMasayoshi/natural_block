@@ -1,12 +1,12 @@
 # prefix: "~\na\n"
 Col[Table[["a", "XX"]]]
-    bb  ~~  !!  <<  ||
+    bb  ~~  @@  !!  <<  ||
 Col[Table[["a", "X"]]]
-    b^  b`  bN  bE  ~^  ~`  :^  :`  :N  :E  !^  !`  !N  !E  \\  \N  \E  <^  <`  <N  <E  |^  |`  |N  |E
+    b^  b`  bN  bE  ~^  ~`  @^  @N  @E  :^  :`  :N  :E  !^  !`  !N  !E  \\  \N  \E  <^  <`  <N  <E  |^  |`  |N  |E
 Col[Table[["a", "XY"]]]
-    b~  b:  b!  b\  b<  b|  ~b  ~:  ~!  ~\  ~<  ~|  :b  :~  :\  :<  :|  !b  !~  !:  !\  !<  !|  \b  \!  \|  <b  <~  <:  <!  <\  <|  |b  |~  |:  |!  |\  |<
+    b~  b@  b:  b!  b\  b<  b|  ~b  ~@  ~:  ~!  ~\  ~<  ~|  @b  @~  @:  @!  @\  @<  @|  :b  :~  :@  :\  :<  :|  !b  !~  !@  !:  !\  !<  !|  \b  \@  \!  \|  <b  <~  <@  <:  <!  <\  <|  |b  |~  |@  |:  |!  |\  |<
 Col[Table[["a"] / ["Y"]]]
-    ^b  ^~  ^:  ^!  ^\  ^|
+    ^b  ^~  ^@  ^:  ^!  ^\  ^|
 Col[Table[["a"] / []]]
     ^^  ^<
 Col[Table[["a"] / [""]]]
@@ -14,12 +14,12 @@ Col[Table[["a"] / [""]]]
 Col[Table[["a"]]]
     ^N  ^E  ~N  ~E  NE
 Col[Table[["a", raw"Y"]]]
-    `b  `^  `~  `:  `!  `\  `<  `|
+    `b  `^  `~  `@  `:  `!  `\  `<  `|
 Col[Table[["a", ""]]]
-    ``  `N  `E  ::  :!  N^  N~  NN
+    ``  `N  `E  @`  ::  :!  N^  N~  NN
 Col[Table[["a", "Y"]]]
     \^  \~  \`  \:  \<
 Col[Table[["a", "", "Y"]]]
-    Nb  N:  N!  N\  N<  N|
+    Nb  N@  N:  N!  N\  N<  N|
 Col[Table[["a", "", ""]]]
     N`

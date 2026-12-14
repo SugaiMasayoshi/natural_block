@@ -38,10 +38,10 @@ void main() {
 - `DocumentNode` は `ColumnNode`、`RowNode`、`SpacerNode` を持ちます。`RowNode` は
   セルとして `CellNode` を持ち、`CellNode` は文書と同じく `ColumnNode` と
   `SpacerNode` を持ちます。
-- `ColumnNode` は中身として `TextNode`、`RawNode`、`TableNode` を持ちます。
+- `ColumnNode` は中身として `TextNode`、`RawNode`、`CustomNode`、`TableNode` を
+  持ちます。
 - `TextNode` は1行で、`TextSpanNode`（`SpanDecoration` 付きの文字）、
-  `CustomSpanNode`（カスタムの中身）、`RawSpanNode` を持ちます。空行は何も
-  持ちません。
+  `RawSpanNode`、`CustomSpanNode` を持ちます。空行は何も持ちません。
 - `TableNode` は `TableCellNode` からなる `TableRowNode` を持ち、`columns` に各列
   の寄せを持ちます。
 
@@ -50,16 +50,17 @@ void main() {
 `normalizeSource` で得られます。比較に位置は含みません。`descendants` は、その
 ノードより下にあるすべてのノードを、書かれた順に返します。
 
-`CustomSpanNode` は、それに加えて、閉じる `:@` の終わりを `closingEnd` に
-持ちます。`start` から `closingEnd` までが、ソースの中でカスタムが占める範囲
-です。行やセルの終わりで閉じずに終わったカスタムでは、`end` と同じです。
+カスタムの `start` から `end` までは、`@` から閉じるフェンスまでの、書かれた
+カスタム全体です。閉じていなければ、文中のカスタムは行末まで、ブロックの
+カスタムは文書の終わりまでです。ブロックのカスタムは、`@` の前に書いた装飾も
+含みます。アプリは、この範囲を切り取ればソースからカスタムを取り除けます。
 
 ```dart
-final source = '前 :@page:@ 後';
+final source = '前 @`page` 後';
 final document = NaturalBlockParser.parse(source);
 for (final node in document.descendants) {
-  if (node case CustomSpanNode(:final start?, :final closingEnd?)) {
-    print(normalizeSource(source).substring(start, closingEnd)); // :@page:@
+  if (node case CustomSpanNode(:final start?, :final end?)) {
+    print(normalizeSource(source).substring(start, end)); // @`page`
   }
 }
 ```
@@ -145,28 +146,13 @@ for (final node in document.descendants) {
 | `:+` `:-` | 大きさを1段上げる、下げる。重ねると積み上がる（`:+++`） |
 | `:!` `:%` | 悪いほう、良いほうのトーン。切り替えで、片方がもう片方を置き換える |
 | `:*` | 強調。切り替え |
-| `:@` | カスタムの区間。切り替え。文字が何を意味するかはアプリが決める |
-| `::` | トーン、強調、カスタムの印を戻す。大きさは戻さない |
+| `::` | トーンと強調を戻す。大きさは戻さない |
 
 1つのクラスタに文字を組み合わせられます。`:!*` は悪いトーンで強調です。クラスタ
 を2つ続けると意味が変わります。後ろの `:` が戻す記号として読まれるので、`:!:*`
 では強調だけが残ります。
 
-前に `:` がなければ、`+ - ! % * @` はただの文字です。
-
-カスタムの区間は、文字全体がそのまま中身になります。中身は、たとえば URL や画像のパスです。
-大きさやトーンのクラスタはカスタムにも効くので、`:--@image(a.png):@` は2段
-小さいカスタムです。カスタムの中の raw の区間は、raw のまま書いたとおりに
-描かれます。
-
-```dart
-NaturalBlockParser.parse(':@https://example.com:@ を参照');
-```
-
-引数を取る中身は、`image(<source>)` と同じく `name(<引数>)` と書きます。
-`payloadArgument(text, 'note')` は `note(...)` の括弧の中を返し、そうでない文字
-なら null を返します。`payloadParts(text)` は名前と引数を一度に返すので
-（`(name: 'note', argument: 'say this')`）、名前で中身を見分けられます。
+前に `:` がなければ、`+ - ! % *` はただの文字です。
 
 ### raw の区間
 
@@ -185,13 +171,55 @@ cat file.txt | grep foo | wc -l
   いないものは、ブロック（`RawNode`）を開きます。フェンスの前に書いた装飾は
   ブロックのもので、```` :+``` ```` はコードを1段大きく描きます。
   ブロックは、同じ長さのフェンスで始まる次の行か、文書の終わりまで続き、閉じた
-  フェンスの後ろは文字として続きます。開くフェンスの後ろに書いたものはブロックの1行目で、
-  ```` ```dart ```` は `dart` から始まります。各フェンスにすぐ接する改行は
-  落とします。
+  フェンスの後ろは文字として続きます。中身は開くフェンスの次の行から始まり、
+  閉じるフェンスの手前の改行までです。
+- 開くフェンスの後ろ、行末までに書いたものは、ブロックの名前で、`RawNode` の
+  `name` に入ります。前後の空白は除き、何も書かなければ null です。たとえば
+  ```` ```dart ```` はコードの言語です。
 - それ以外の区間は文中（`RawSpanNode`）で、その行の中に収まります。開いたときと
   ちょうど同じ数のバッククォートの並びか、行末で閉じます。なので ``` `` ``` の
   中には、1つのバッククォートを書けます。
 - 空の区間は何も作りません。
+
+### カスタム
+
+raw の区間の開くフェンスのすぐ前に `@` を書くと、カスタムになります。中身が
+何を意味するかはアプリが決めます。たとえば URL、画像、スライドの区切り、
+話す人へのメモです。中身は raw と同じく書いたとおりに読むので、
+`` @`10:30 :-) a^b` `` の中身は `10:30 :-) a^b` です。
+
+````text
+@`https://example.com` を参照
+
+@```note(話す速さ)
+ここはゆっくり。
+間を取る。
+```
+````
+
+- 文中のカスタム（`CustomSpanNode`）は、raw の区間の中身を `text` に持ちます。
+  raw の区間と同じく、空なら何も作りません。
+- 行かセルの頭の `` @``` `` はブロックのカスタム（`CustomNode`）を開きます。
+  フェンスの後ろ、行末までに書いたものを `payload` に、次の行からの中身を
+  `text` に持ちます。`payload` は raw のブロックの名前と同じく前後の空白を
+  除きます。`payload` も `text` も空で構いません。閉じ方は raw のブロックと
+  同じです。
+- フェンスの中が `@` で始まっても、カスタムにはなりません。`` `@override` ``
+  は raw の区間です。
+- カスタムは、その場所で効いている装飾を `decoration` に持ちます。
+  ``` :-- 詳しくは @`link(a.html)` を参照 ``` のリンクは、周りと同じく2段小さい
+  文脈にあります。装飾を使うかどうかは、アプリがカスタムごとに決めます。
+
+引数を取る中身は、`image(<source>)` と同じく `name(<引数>)` と書きます。
+`payloadParts(payload)` は名前と括弧の中を一度に返すので
+（`(name: 'note', argument: '話す速さ')`）、名前で中身を見分けられます。
+`payloadArgument(payload, 'note')` は `note(...)` の括弧の中を返し、そうでない
+文字なら null を返します。raw のブロックの名前も、同じ関数で読めます。
+
+括弧の中は1つの文字列のままです。複数の値を取るときは、カンマで区切って
+`splitArguments(argument)` で分けます。前後の空白は除くので、
+`splitArguments('a.png, 0.5')` は `['a.png', '0.5']` です。文章のようにカンマを
+含む引数は、分けずにそのまま使います。
 
 ### エスケープ
 
@@ -202,6 +230,7 @@ cat file.txt | grep foo | wc -l
 - クラスタの中：装飾の文字すべて。エスケープはクラスタも終えるので、
   `:---\%%%` は -3 の大きさの `%%%` になります。
 - 行頭とセルの頭：`\<`、`\=`、`\>`、`\^`、表を開く `\~`、伸びる余白になる `\|`
+- フェンスのすぐ前：カスタムを開く `\@`。`` \@`a` `` は `@` と raw の区間 `a` です。
 
 それ以外の場所ではバックスラッシュはそのまま残るので、`C:\Users\you` はエスケープ
 不要です。ただし、2つ続いたバックスラッシュは1つになります。`\\server` と書き

@@ -38,10 +38,11 @@ compares structurally:
 - `DocumentNode` holds `ColumnNode`s, `RowNode`s and `SpacerNode`s; a
   `RowNode` holds `CellNode`s as its cells, and a `CellNode` holds
   `ColumnNode`s and `SpacerNode`s, as a document does.
-- A `ColumnNode` holds content: `TextNode`, `RawNode`, and `TableNode`.
+- A `ColumnNode` holds content: `TextNode`, `RawNode`, `CustomNode`, and
+  `TableNode`.
 - A `TextNode` is one line, holding `TextSpanNode`s (text with a
-  `SpanDecoration`), `CustomSpanNode`s (a custom's payload) and
-  `RawSpanNode`s. A blank line holds none.
+  `SpanDecoration`), `RawSpanNode`s and `CustomSpanNode`s. A blank line
+  holds none.
 - A `TableNode` holds `TableRowNode`s of `TableCellNode`s, and `columns`
   holds each column's alignment.
 
@@ -51,16 +52,18 @@ break dropped, which `normalizeSource` returns. Positions take no part in
 equality. `descendants` returns every node below a node, in the order they
 were written.
 
-A `CustomSpanNode` also records in `closingEnd` where the `:@` that closes
-it ends. From `start` to `closingEnd` is all the custom takes in the source.
-For a custom that the end of a line or a cell ends unclosed, it is `end`.
+A custom's `start` and `end` cover all of it as written, from its `@` to
+its closing fence, or, left unclosed, to the end of its line inline and of
+the document as a block. A block custom's decoration written before its
+`@` is in it too, so an app cuts the custom out of the source between
+them.
 
 ```dart
-final source = 'before :@page:@ after';
+final source = 'before @`page` after';
 final document = NaturalBlockParser.parse(source);
 for (final node in document.descendants) {
-  if (node case CustomSpanNode(:final start?, :final closingEnd?)) {
-    print(normalizeSource(source).substring(start, closingEnd)); // :@page:@
+  if (node case CustomSpanNode(:final start?, :final end?)) {
+    print(normalizeSource(source).substring(start, end)); // @`page`
   }
 }
 ```
@@ -152,29 +155,13 @@ next block. The line break that ends a line is never decorated.
 | `:+` `:-` | One size step larger or smaller; repeat to stack (`:+++`) |
 | `:!` `:%` | Negative or positive tone; toggles, and one replaces the other |
 | `:*` | Emphasis; toggles |
-| `:@` | Custom run; toggles. The app decides what the text means |
-| `::` | Resets tone, emphasis, and custom marking, but not size |
+| `::` | Resets tone and emphasis, but not size |
 
 Combine characters in one cluster: `:!*` is negative and emphasized. Two
 clusters back to back are different, because a following `:` is read as a
 reset -- `:!:*` leaves only emphasis.
 
-Without a `:` in front, `+ - ! % * @` are ordinary text.
-
-A custom run's text is its whole payload, such as a URL or an image path.
-Size and tone clusters apply to a custom as to any run, so
-`:--@image(a.png):@` is a custom two steps smaller. A raw region inside a
-custom stays raw, drawn as written:
-
-```dart
-NaturalBlockParser.parse(':@https://example.com:@ を参照');
-```
-
-A payload that takes an argument is written `name(<argument>)`, as
-`image(<source>)` is. `payloadArgument(text, 'note')` gives what is inside
-`note(...)`, or null when the text is not one. `payloadParts(text)` gives
-the name and the argument at once, `(name: 'note', argument: 'say this')`,
-so payloads can be told apart by name.
+Without a `:` in front, `+ - ! % *` are ordinary text.
 
 ### Raw regions
 
@@ -194,13 +181,56 @@ cat file.txt | grep foo | wc -l
   before the fence is the block's: ```` :+``` ```` draws the code a step
   larger. The block runs to the next line that starts with a fence as
   long, or to the end of the document, and anything after the closing fence
-  continues as text. What follows the
-  opening fence on its line is the block's first line: ```` ```dart ````
-  starts with `dart`. The line breaks right against the fences are dropped.
+  continues as text. Its text starts on the line after the opening fence
+  and ends before the line break in front of the closing fence.
+- What follows the opening fence on its line is the block's name, in
+  `RawNode`'s `name`, trimmed, or null when nothing is there:
+  ```` ```dart ```` names the code's language, for one.
 - Any other region is inline (`RawSpanNode`) and stays on its line: it
   closes at a run of exactly as many backticks as opened it, so ``` `` ```
   can contain single backticks, or at the end of the line.
 - An empty region produces nothing.
+
+### Customs
+
+An `@` right before a raw region's opening fence makes it a custom. The app
+decides what its text means: a URL, an image, a slide break, or a note for
+the speaker, for example. Its text is read as raw text is, so
+`` @`10:30 :-) a^b` `` holds `10:30 :-) a^b`.
+
+````text
+@`https://example.com` を参照
+
+@```note(話す速さ)
+ここはゆっくり。
+間を取る。
+```
+````
+
+- An inline custom (`CustomSpanNode`) holds the region's text in `text`.
+  Like a raw region, an empty one produces nothing.
+- At the start of a line or a cell, `` @``` `` opens a block custom
+  (`CustomNode`). It holds what follows the fence on its line in
+  `payload`, trimmed as a raw block's name is, and the lines after it in
+  `text`. Either may be empty. It closes as a raw block does.
+- A region whose text starts with `@` is no custom: `` `@override` `` is a
+  raw region.
+- A custom holds the decoration in effect where it is written in
+  `decoration`. In ``` :-- see @`link(a.html)` for more ```, the link sits
+  among text two steps smaller. Whether that decoration matters is the
+  app's to decide for each custom.
+
+A payload that takes an argument is written `name(<argument>)`, as
+`image(<source>)` is. `payloadParts(payload)` gives the name and the
+argument at once, `(name: 'note', argument: '話す速さ')`, so payloads can be
+told apart by name. `payloadArgument(payload, 'note')` gives what is inside
+`note(...)`, or null when the payload is not one. A raw block's name reads
+with the same functions.
+
+The argument stays one string. For several values, separate them with
+commas and split them with `splitArguments(argument)`, which trims each, so
+`splitArguments('a.png, 0.5')` is `['a.png', '0.5']`. An argument that is
+prose with commas in it is used whole.
 
 ### Escaping
 
@@ -212,6 +242,8 @@ A backslash escapes only what would otherwise be markup at that point:
   cluster, so `:---\%%%` is `%%%` at -3.
 - At the start of a line or a cell: `\<`, `\=`, `\>`, `\^`, and a `\~` or
   `\|` that would open a table or a spacer.
+- Right before a fence: an `\@` that would open a custom. `` \@`a` `` is `@`
+  and the raw region `a`.
 
 Everywhere else a backslash is kept, so `C:\Users\you` needs no escaping. A
 doubled backslash still collapses to one: write `\\\\server` for

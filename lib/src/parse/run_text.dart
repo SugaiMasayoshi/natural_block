@@ -3,28 +3,33 @@ import '../source_cursor.dart';
 import '../source_mark.dart';
 import '../span_decoration.dart';
 import 'cluster.dart';
+import 'custom.dart';
 
 /// The text of a run, from the cursor up to a line break, a boundary of
-/// [place] or a cluster, without the `\`s that keep markup as text. What it
-/// reads is marked as [kind] in [decoration].
+/// [place], a cluster or a custom, without the `\`s that keep markup as
+/// text. What it reads is marked as text in [decoration].
 String readRunText(
   SourceCursor cursor,
   TextPlace place,
-  SourceMarkKind kind,
   SpanDecoration decoration,
 ) {
   final escapable = {...place.boundaries, clusterChar, escapeChar};
+  final source = cursor.source;
   final text = StringBuffer();
   var literalStart = cursor.position;
 
   void endLiteral() {
-    text.write(cursor.source.substring(literalStart, cursor.position));
-    cursor.mark(kind, literalStart, cursor.position, decoration);
+    text.write(source.substring(literalStart, cursor.position));
+    cursor.mark(SourceMarkKind.text, literalStart, cursor.position, decoration);
   }
 
   while (!cursor.isEnd) {
     final char = cursor.peek;
-    if (char == escapeChar && escapable.contains(cursor.peekAt(1))) {
+    final escapes =
+        char == escapeChar &&
+        (escapable.contains(cursor.peekAt(1)) ||
+            customAt(source, cursor.position + 1));
+    if (escapes) {
       endLiteral();
       cursor.takeAs(SourceMarkKind.escape);
       literalStart = cursor.position;
@@ -32,7 +37,10 @@ String readRunText(
       continue;
     }
     final ends =
-        char == '\n' || place.boundaries.contains(char) || clusterAt(cursor);
+        char == '\n' ||
+        place.boundaries.contains(char) ||
+        clusterAt(cursor) ||
+        customAt(source, cursor.position);
     if (ends) break;
     cursor.take();
   }

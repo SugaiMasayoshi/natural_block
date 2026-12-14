@@ -12,13 +12,32 @@
   editor colors the source from them without reading the markup again.
   A document built by hand has none, and marks take no part in equality.
 
-- Breaking: a run between `:@` marks is a `CustomSpanNode`, where it was a
-  `TextSpanNode` whose decoration had `isCustom` set; `SpanDecoration` no
-  longer has `isCustom`. A `switch` over `InlineNode` has to say what a
-  custom is. Its marks are `SourceMarkKind.custom`. A `CustomSpanNode`
-  read from source has `closingEnd`, where the `:@` that closes it ends, so
-  an app cuts the whole custom out of the source from `start` to there. A
-  raw region inside a custom is a `RawSpanNode`, drawn as written.
+- Breaking: a custom is a raw region with `@` right before its opening
+  fence, where it was a run between `:@` marks. `@` is no longer a
+  decoration letter, `SpanDecoration` no longer has `isCustom`, and `:@` is
+  text. Its text is read as raw text is, so `` @`10:30 :-) a^b` `` holds
+  `10:30 :-) a^b`. A `` `@override` `` is still a raw region. `\@` before
+  a fence writes `@`.
+  - In a line it is a `CustomSpanNode`, whose `text` is the region's text.
+    A `switch` over `InlineNode` has to say what a custom is.
+  - At the head of a line or cell, `` @``` `` opens a `CustomNode` block,
+    whose `payload` is the rest of the fence's line, trimmed, and whose
+    `text` is the lines after it, closed as a raw block is. Either may be
+    empty. A `switch` over a column's content has to say what it is.
+  - It carries the decoration in effect where it is written; whether that
+    matters is the app's to decide per custom.
+  - Its `start` and `end` cover all of it, from `@` to the end of the
+    closing fence, and a block's decoration written before its `@` too, so
+    an app cuts it out of the source between them. Its marks are
+    `SourceMarkKind.custom`.
+
+- Breaking: what follows an opening fence on its line is the raw block's
+  `name`, trimmed, or null when there is nothing there, where it was the
+  block's first line. The block's text starts on the next line. A name
+  written as `name(<argument>)` reads with `payloadParts`.
+
+- `splitArguments(argument)` splits a payload's argument at commas and
+  trims each part, so `splitArguments('40, 120')` is `['40', '120']`.
 
 - `\<`, `\=` and `\>` at the start of any line of a cell escape the marker,
   as the README says, where only the head of a cell did and a later line

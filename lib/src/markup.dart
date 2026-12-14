@@ -6,6 +6,7 @@ const String rowChar = '^';
 const String spacerChar = '|';
 const String tableChar = '~';
 const String rawChar = '`';
+const String customChar = '@';
 const String clusterChar = ':';
 const String escapeChar = r'\';
 
@@ -21,7 +22,6 @@ enum DecorationAction {
   negative('!'),
   positive('%'),
   emphasis('*'),
-  custom('@'),
   reset(clusterChar);
 
   final String char;

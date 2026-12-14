@@ -150,7 +150,30 @@ void main() {
       () => RawNode(text: 'a'),
       [
         RawNode(text: 'b'),
+        RawNode(text: 'a', name: 'dart'),
         RawNode(text: 'a', decoration: SpanDecoration(isEmphasized: true)),
+      ],
+    ),
+    'CustomNode': (
+      () => CustomNode(payload: 'note', text: 'a'),
+      [
+        CustomNode(payload: 'page', text: 'a'),
+        CustomNode(payload: 'note', text: 'b'),
+        CustomNode(
+          payload: 'note',
+          text: 'a',
+          decoration: SpanDecoration(isEmphasized: true),
+        ),
+      ],
+    ),
+    'CustomSpanNode': (
+      () => CustomSpanNode(text: 'a'),
+      [
+        CustomSpanNode(text: 'b'),
+        CustomSpanNode(
+          text: 'a',
+          decoration: SpanDecoration(isEmphasized: true),
+        ),
       ],
     ),
     'RawSpanNode': (
@@ -199,5 +222,6 @@ void main() {
       isNot(DocumentNode(children: [column, column])),
     );
     expect(RawSpanNode(text: 'a'), isNot(RawNode(text: 'a')));
+    expect(CustomSpanNode(text: 'a'), isNot(RawSpanNode(text: 'a')));
   });
 }

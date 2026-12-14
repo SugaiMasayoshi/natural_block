@@ -114,30 +114,28 @@ void main() {
     expect(built.start, isNull);
   });
 
-  test('a custom runs from its cluster to the end of the `:@` that closes '
-      'it', () {
+  test('a custom runs from its `@` to the end of its closing fence', () {
     String written(String source) {
       final custom = NaturalBlockParser.parse(source).descendants
-          .whereType<CustomSpanNode>()
-          .first;
-      return normalizeSource(source)
-          .substring(custom.start!, custom.closingEnd!);
+          .firstWhere((node) => node is CustomSpanNode || node is CustomNode);
+      return normalizeSource(source).substring(custom.start!, custom.end!);
     }
 
-    expect(written('A :@page:@ B'), ':@page:@');
-    expect(written(':--@image(a.png):@+ big'), ':--@image(a.png):@+');
-    expect(written('A :@page'), ':@page');
-    expect(written(':@a:+b:@'), ':@a');
-    expect(written('^:@a^b^'), ':@a');
+    expect(written('A @`page` B'), '@`page`');
+    expect(written('A @``a`b`` B'), '@``a`b``');
+    expect(written('A @`page'), '@`page');
+    expect(written('^@`a`^b^'), '@`a`');
+    expect(written(':+@```note\nx\n```\nB'), ':+@```note\nx\n```');
   });
 
   test('marks tell a custom from text', () {
     expect(
-      [for (final mark in NaturalBlockParser.parse(':@a:@ b').marks) mark.kind],
+      [for (final mark in NaturalBlockParser.parse('@`a` b').marks) mark.kind],
       [
-        SourceMarkKind.cluster,
+        SourceMarkKind.fence,
+        SourceMarkKind.fence,
         SourceMarkKind.custom,
-        SourceMarkKind.cluster,
+        SourceMarkKind.fence,
         SourceMarkKind.text,
       ],
     );

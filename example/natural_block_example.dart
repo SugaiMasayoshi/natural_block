@@ -12,12 +12,14 @@ void main() {
 Bare punctuation is literal: C++, 10-20, 10~20, 2^10, 100%, Really?!, you@example.com
 ''');
 
-  _show('Custom runs', r'''
-:@https://example.com:@ is a URL, :@#getting-started:@ names a section.
-The parser records only that a run is custom -- what it
-means is the app's decision. :@image(https://example.com/a.png):@ is one
-convention a renderer may recognise; anything that does not still reads
-as ordinary text.
+  _show('Customs', r'''
+@`https://example.com` is a URL, @`#getting-started` names a section.
+The parser records only that a region is custom -- what it
+means is the app's decision. @`image(https://example.com/a.png, 0.5)` is
+one convention a renderer may recognise.
+@```note(speaker)
+A custom block holds lines too.
+```
 ''');
 
   _show('Layout and alignment', r'''

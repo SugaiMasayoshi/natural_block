@@ -2,79 +2,103 @@ import '../markup.dart';
 import '../nodes.dart';
 import '../source_cursor.dart';
 import '../source_mark.dart';
+import '../span_decoration.dart';
 import 'cluster.dart';
-import 'run_style.dart';
 
 const _blockFence = 3;
 
 /// Whether a raw block opens at the cursor, the start of a line or a cell: a
 /// fence of three or more backticks, after any decoration, that does not
 /// close on its own line.
-bool rawBlockAt(SourceCursor cursor) {
-  final ahead = cursor.copy();
-  if (clusterAt(ahead)) applyCluster(ahead, const RunStyle());
-  final source = ahead.source;
-  final fence = _fenceAt(source, ahead.position);
-  if (fence < _blockFence) return false;
-  return _closerOnLine(source, ahead.position + fence, fence) == null;
-}
+bool rawBlockAt(SourceCursor cursor) =>
+    blockFenceAt(cursor.source, afterCluster(cursor));
 
-/// A block takes the decoration written before its fence, and runs from the
-/// line of its fence to the next line that starts with
-/// a fence as long, or to the end of the document. The line break right
-/// after the opening fence and the one before the closing fence are left out.
 RawNode? parseRawNode(SourceCursor cursor) {
   final start = cursor.position;
-  var style = const RunStyle();
-  if (clusterAt(cursor)) style = applyCluster(cursor, style);
+  final decoration = applyCluster(cursor, const SpanDecoration());
+  final (:info, :text) = readRawBlock(cursor, SourceMarkKind.raw, decoration);
+  if (text.isEmpty) return null;
+  return RawNode(
+    text: text,
+    name: info.isEmpty ? null : info,
+    decoration: decoration,
+    start: start,
+    end: cursor.position,
+  );
+}
+
+/// The block whose fence is at the cursor, marked as [kind] in [decoration]:
+/// what follows the fence on its line, trimmed, as its info, and the lines
+/// up to the next line that starts with a fence as long, or to the end of
+/// the document, as its text.
+({String info, String text}) readRawBlock(
+  SourceCursor cursor,
+  SourceMarkKind kind,
+  SpanDecoration decoration,
+) {
   final source = cursor.source;
-  final fence = _fenceAt(source, cursor.position);
-  final fenceEnd = cursor.position + fence;
+  final fenceStart = cursor.position;
+  final fence = _fenceAt(source, fenceStart);
+  final fenceEnd = fenceStart + fence;
   final openingLineEnd = _lineEndFrom(source, fenceEnd);
-  final contentStart = openingLineEnd == fenceEnd ? fenceEnd + 1 : fenceEnd;
 
   var lineStart = openingLineEnd + 1;
   while (lineStart < source.length && _fenceAt(source, lineStart) != fence) {
     lineStart = _lineEndFrom(source, lineStart) + 1;
   }
   final closed = lineStart < source.length;
-  final contentEnd = closed ? lineStart - 1 : source.length;
-  cursor.mark(SourceMarkKind.fence, fenceEnd - fence, fenceEnd);
-  cursor.mark(SourceMarkKind.raw, fenceEnd, contentEnd, style.decoration);
+  final textStart = openingLineEnd + 1;
+  final textEnd = closed ? lineStart - 1 : source.length;
+  cursor.mark(SourceMarkKind.fence, fenceStart, fenceEnd);
+  cursor.mark(kind, fenceEnd, textEnd, decoration);
   if (closed) cursor.mark(SourceMarkKind.fence, lineStart, lineStart + fence);
   cursor.jumpTo(closed ? lineStart + fence : source.length);
 
-  if (contentEnd <= contentStart) return null;
-  return RawNode(
-    text: source.substring(contentStart, contentEnd),
-    decoration: style.decoration,
+  return (
+    info: source.substring(fenceEnd, openingLineEnd).trim(),
+    text: textStart < textEnd ? source.substring(textStart, textEnd) : '',
+  );
+}
+
+RawSpanNode? parseRawSpanNode(SourceCursor cursor, SpanDecoration decoration) {
+  final start = cursor.position;
+  final text = readRawSpan(cursor, SourceMarkKind.raw, decoration);
+  if (text.isEmpty) return null;
+  return RawSpanNode(
+    text: text,
+    decoration: decoration,
     start: start,
     end: cursor.position,
   );
 }
 
-/// A region within one line, closed by a fence as long as the one that
-/// opened it, or by the end of the line.
-RawSpanNode? parseRawSpanNode(SourceCursor cursor, RunStyle style) {
+/// The text of the region whose fence is at the cursor, marked as [kind] in
+/// [decoration]: up to a fence as long as the one that opened it, or to the
+/// end of the line.
+String readRawSpan(
+  SourceCursor cursor,
+  SourceMarkKind kind,
+  SpanDecoration decoration,
+) {
   final start = cursor.position;
   final source = cursor.source;
   final fence = _fenceAt(source, start);
-  final contentStart = start + fence;
-  final closer = _closerOnLine(source, contentStart, fence);
-  final contentEnd = closer ?? _lineEndFrom(source, contentStart);
-  cursor.mark(SourceMarkKind.fence, start, contentStart);
-  cursor.mark(SourceMarkKind.raw, contentStart, contentEnd, style.decoration);
+  final textStart = start + fence;
+  final closer = _closerOnLine(source, textStart, fence);
+  final textEnd = closer ?? _lineEndFrom(source, textStart);
+  cursor.mark(SourceMarkKind.fence, start, textStart);
+  cursor.mark(kind, textStart, textEnd, decoration);
   if (closer != null) cursor.mark(SourceMarkKind.fence, closer, closer + fence);
-  cursor.jumpTo(closer == null ? contentEnd : closer + fence);
+  cursor.jumpTo(closer == null ? textEnd : closer + fence);
+  return source.substring(textStart, textEnd);
+}
 
-  final text = source.substring(contentStart, contentEnd);
-  if (text.isEmpty) return null;
-  return RawSpanNode(
-    text: text,
-    decoration: style.decoration,
-    start: start,
-    end: cursor.position,
-  );
+/// Whether a fence at [index] opens a block: three or more backticks that
+/// do not close on their own line.
+bool blockFenceAt(String source, int index) {
+  final fence = _fenceAt(source, index);
+  return fence >= _blockFence &&
+      _closerOnLine(source, index + fence, fence) == null;
 }
 
 int _fenceAt(String source, int index) {
