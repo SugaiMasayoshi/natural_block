@@ -228,9 +228,41 @@ told apart by name. `payloadArgument(payload, 'note')` gives what is inside
 with the same functions.
 
 The argument stays one string. For several values, separate them with
-commas and split them with `splitArguments(argument)`, which trims each, so
-`splitArguments('a.png, 0.5')` is `['a.png', '0.5']`. An argument that is
-prose with commas in it is used whole.
+commas and read them with `readArguments(argument)`. A value can have a
+name.
+
+```text
+@`image(photos/a.png, width: 800)`
+@`image("https://example.com/a,b.png", alt: "old, new")`
+```
+
+- Each part between commas is one value, trimmed.
+- A value written `name: value` has a name. A name starts with a letter or
+  `_`, followed by letters, digits, `_` and `-` (`line-height: 1.2`). The
+  `:` takes a space after it, so `https://…` and `C:/talk/a.png` stay
+  values without a name.
+- A value that starts with `"` runs to the next `"`, commas and `: `
+  included. In it, as in text, `\"` is `"` and `\\` is `\`, and any other
+  `\` stays, so `"C:\talk\a.png"` is written as it is. `readQuoted(source,
+  start)` reads it the same way elsewhere.
+- `readArguments` gives the values without a name in the order written,
+  and the named ones by name. `readArguments('a.png, width: 800')` gives
+  `['a.png']` and `{'width': '800'}`. Every value is a string; whether to
+  read it as a number is the app's to decide.
+- When a name is written twice, a `"` is left open, or anything but spaces
+  comes between a closing `"` and the next comma, `readArguments` gives
+  null.
+- Named values are written `name: value`, as rfwtxt from
+  [Remote Flutter Widgets](https://pub.dev/packages/rfw) writes them.
+
+When `readArguments` gives null, or a name is one it does not know, or
+there are more values without a name than it takes, an app declines the
+payload. It shows as written, as a payload the app does not know does, so
+`width:800` (no space) and `widht: 800` (misspelled) are seen by whoever
+wrote them.
+
+An argument that is prose with commas in it is used whole, without
+`readArguments`.
 
 ### Escaping
 

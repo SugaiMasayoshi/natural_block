@@ -36,8 +36,13 @@
   block's first line. The block's text starts on the next line. A name
   written as `name(<argument>)` reads with `payloadParts`.
 
-- `splitArguments(argument)` splits a payload's argument at commas and
-  trims each part, so `splitArguments('40, 120')` is `['40', '120']`.
+- `readArguments(argument)` reads a payload's argument as values between
+  commas, each trimmed: those without a name in order, and those written
+  `name: value` by name, as rfwtxt writes them. A value in `"…"` keeps its
+  commas. It is null for a name written twice or a `"` that does not close
+  the value; an app declines it then, and for a name it does not know.
+- `readQuoted(source, start)` reads a `"…"` string, where `\"` and `\\`
+  are `"` and `\` and any other backslash stays.
 
 - `\<`, `\=` and `\>` at the start of any line of a cell escape the marker,
   as the README says, where only the head of a cell did and a later line

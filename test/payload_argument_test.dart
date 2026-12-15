@@ -36,18 +36,79 @@ void main() {
     }
   });
 
-  test('splitArguments splits at commas and trims each value', () {
-    const expected = <String, List<String>>{
-      'a.png, 0.5': ['a.png', '0.5'],
-      'a.png': ['a.png'],
-      ' 40 ,120 ': ['40', '120'],
-      'a,,b': ['a', '', 'b'],
-      '': [],
-      ' ': [],
+  test('readArguments splits at commas, trims each value and reads names', () {
+    const expected =
+        <String, ({List<String> positional, Map<String, String> named})?>{
+          'a.png': (positional: ['a.png'], named: {}),
+          ' 40 ,120 ': (positional: ['40', '120'], named: {}),
+          'a,,b': (positional: ['a', '', 'b'], named: {}),
+          'a,': (positional: ['a', ''], named: {}),
+          '': (positional: [], named: {}),
+          ' ': (positional: [], named: {}),
+          'a.png, width: 800': (positional: ['a.png'], named: {'width': '800'}),
+          'width:  800 , a.png': (
+            positional: ['a.png'],
+            named: {'width': '800'},
+          ),
+          'alt: ': (positional: [], named: {'alt': ''}),
+          'max_2: x': (positional: [], named: {'max_2': 'x'}),
+          'https://example.com/a.png': (
+            positional: ['https://example.com/a.png'],
+            named: {},
+          ),
+          'C:/talk/a.png': (positional: ['C:/talk/a.png'], named: {}),
+          'width:800': (positional: ['width:800'], named: {}),
+          '2x: a': (positional: ['2x: a'], named: {}),
+          'ここ: ゆっくり': (positional: ['ここ: ゆっくり'], named: {}),
+          'aspect: 16:9': (positional: [], named: {'aspect': '16:9'}),
+          'note: a: b': (positional: [], named: {'note': 'a: b'}),
+          '"a,b.png", alt: "old, new"': (
+            positional: ['a,b.png'],
+            named: {'alt': 'old, new'},
+          ),
+          r'"say \"hi\", C:\talk\\"': (
+            positional: [r'say "hi", C:\talk\'],
+            named: {},
+          ),
+          r'"C:\talk\a.png"': (positional: [r'C:\talk\a.png'], named: {}),
+          '"", x': (positional: ['', 'x'], named: {}),
+          ' "a: b, c" , d': (positional: ['a: b, c', 'd'], named: {}),
+          '"a" , b': (positional: ['a', 'b'], named: {}),
+          'a "b" c': (positional: ['a "b" c'], named: {}),
+          'line-height: 1.2': (positional: [], named: {'line-height': '1.2'}),
+          '-x: 1': (positional: ['-x: 1'], named: {}),
+          'width : 800': (positional: ['width : 800'], named: {}),
+          '\twidth: 8,\t"a,b"\t': (positional: ['a,b'], named: {'width': '8'}),
+          'alt: "x",': (positional: [''], named: {'alt': 'x'}),
+          '"a" left out, b': null,
+          'alt: "open, x': null,
+          'width: 800, width: 600': null,
+        };
+
+    for (final MapEntry(key: text, value: arguments) in expected.entries) {
+      final read = readArguments(text);
+      expect(
+        [read?.positional, read?.named],
+        [arguments?.positional, arguments?.named],
+        reason: '"$text"',
+      );
+    }
+  });
+
+  test('readQuoted reads "…", escaping only what would be a symbol', () {
+    const expected = <String, ({String text, int end})?>{
+      r'"say \"hi\""': (text: 'say "hi"', end: 12),
+      r'"C:\talk\a.png"': (text: r'C:\talk\a.png', end: 15),
+      r'"C:\talk\\" rest': (text: r'C:\talk\', end: 11),
+      '"a, b: c"': (text: 'a, b: c', end: 9),
+      '""': (text: '', end: 2),
+      '"open': null,
+      r'"open\"': null,
+      'no quote': null,
     };
 
-    for (final MapEntry(key: text, value: values) in expected.entries) {
-      expect(splitArguments(text), values, reason: '"$text"');
+    for (final MapEntry(key: source, value: quoted) in expected.entries) {
+      expect(readQuoted(source, 0), quoted, reason: source);
     }
   });
 }
