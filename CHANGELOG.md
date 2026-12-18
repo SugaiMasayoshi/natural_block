@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.0
 
 - A line with many raw regions on it parses in time that grows with its
   length, where it grew with the square of it: looking for a closing fence
