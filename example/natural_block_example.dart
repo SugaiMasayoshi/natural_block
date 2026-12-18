@@ -15,7 +15,7 @@ Bare punctuation is literal: C++, 10-20, 10~20, 2^10, 100%, Really?!, you@exampl
   _show('Customs', r'''
 @`https://example.com` is a URL, @`#getting-started` names a section.
 The parser records only that a region is custom -- what it
-means is the app's decision. @`image(https://example.com/a.png, 0.5)` is
+means is the app's decision. @`image(https://example.com/a.png, width: 800)` is
 one convention a renderer may recognise.
 @```note(speaker)
 A custom block holds lines too.

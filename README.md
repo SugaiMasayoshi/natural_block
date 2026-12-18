@@ -104,11 +104,12 @@ no part in equality.
   row's cell, and closes at the next `~` alone on its line, or at the end of
   the document. A `~` with anything after it on its line is text, so
   `~/.bashrc` needs no escaping. Inside a row's cell, the closing `~` takes
-  its own line, and the `^` that ends the cell goes on the next. Its rows are read like rows outside it, so a cell can hold
-  several lines, and a row also ends at the line that closes the table. A
-  row may leave out its opening `^`, but not its closing one. A table holds
-  only rows, so a blank line between them only spaces out the source; write
-  an empty row as `^^`. A column takes its alignment from the first row that has it; a
+  its own line, and the `^` that ends the cell goes on the next. Its rows
+  are read like rows outside it, so a cell can hold several lines, and a
+  row also ends at the line that closes the table. A row may leave out its
+  opening `^`, but not its closing one. A table holds only rows, so a blank
+  line between them only spaces out the source; write an empty row as
+  `^^`. A column takes its alignment from the first row that has it; a
   marker on a cell overrides just that cell:
 
   ```
