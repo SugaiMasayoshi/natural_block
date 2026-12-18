@@ -31,6 +31,13 @@ class SourceCursor {
 
   String take() => source[_position++];
 
+  /// Takes the next character if it is [char].
+  bool takeIf(String char) {
+    if (peek != char) return false;
+    _position++;
+    return true;
+  }
+
   void jumpTo(int index) => _position = index;
 
   /// Marks [start] to [end] as [kind], a mark for each line it spans.

@@ -23,10 +23,9 @@ ColumnNode? parseColumnNode(
     final before = cursor.position;
     final content = parseContentNode(cursor, place, atLineStart: atLineStart);
     if (content != null) children.add(content);
-    atLineStart = cursor.peek == '\n';
-    if (atLineStart) {
-      cursor.take();
-      if (layoutOpensAt(cursor.source, cursor.position, place)) break;
+    atLineStart = cursor.takeIf('\n');
+    if (atLineStart && layoutOpensAt(cursor.source, cursor.position, place)) {
+      break;
     }
     assert(
       cursor.position > before,

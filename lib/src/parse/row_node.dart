@@ -29,10 +29,7 @@ RowNode parseRowNode(SourceCursor cursor, HorizontalAlign align, int start) {
 
     cursor.takeAs(SourceMarkKind.row);
     if (cursor.isEnd) break;
-    if (cursor.peek == '\n') {
-      cursor.take();
-      break;
-    }
+    if (cursor.takeIf('\n')) break;
   }
 
   return RowNode(children: cells, start: start, end: cursor.position);
@@ -47,7 +44,7 @@ CellNode _parseCell(SourceCursor cursor, HorizontalAlign align, int start) {
   while (!cursor.isEnd && cursor.peek != rowChar) {
     if (parseSpacerNode(cursor, TextPlace.rowCell) case final spacer?) {
       children.add(spacer);
-      if (cursor.peek == '\n') cursor.take();
+      cursor.takeIf('\n');
       continue;
     }
     final blockStart = children.isEmpty ? start : cursor.position;

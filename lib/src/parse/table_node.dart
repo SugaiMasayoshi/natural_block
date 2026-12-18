@@ -14,16 +14,12 @@ bool tableAt(String source, int position) =>
 TableNode? parseTableNode(SourceCursor cursor) {
   final start = cursor.position;
   cursor.takeAs(SourceMarkKind.table);
-  if (cursor.peek == '\n') cursor.take();
+  cursor.takeIf('\n');
 
   final rows = <TableRowNode>[];
   while (!cursor.isEnd && !tableAt(cursor.source, cursor.position)) {
     final before = cursor.position;
-    if (cursor.peek == '\n') {
-      cursor.take();
-    } else {
-      rows.add(parseTableRowNode(cursor));
-    }
+    if (!cursor.takeIf('\n')) rows.add(parseTableRowNode(cursor));
     assert(
       cursor.position > before,
       'table row parse made no progress at ${cursor.position}',

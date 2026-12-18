@@ -19,11 +19,8 @@ TableCellNode parseTableCellNode(SourceCursor cursor) {
       atLineStart: atLineStart,
     );
     if (content != null) children.add(content);
-    atLineStart = cursor.peek == '\n';
-    if (atLineStart) {
-      cursor.take();
-      if (tableAt(cursor.source, cursor.position)) break;
-    }
+    atLineStart = cursor.takeIf('\n');
+    if (atLineStart && tableAt(cursor.source, cursor.position)) break;
     assert(
       cursor.position > before,
       'cell content parse made no progress at ${cursor.position}',

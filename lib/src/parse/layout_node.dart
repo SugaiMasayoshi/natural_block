@@ -18,7 +18,7 @@ bool layoutOpensAt(String source, int position, TextPlace place) {
 LayoutNode? parseLayoutNode(SourceCursor cursor) {
   final start = cursor.position;
   if (parseSpacerNode(cursor, TextPlace.block) case final spacer?) {
-    if (cursor.peek == '\n') cursor.take();
+    cursor.takeIf('\n');
     return spacer;
   }
   final align = readAlign(cursor);

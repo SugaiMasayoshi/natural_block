@@ -18,10 +18,7 @@ TableRowNode parseTableRowNode(SourceCursor cursor) {
 
     cursor.takeAs(SourceMarkKind.row);
     if (cursor.isEnd) break;
-    if (cursor.peek == '\n') {
-      cursor.take();
-      break;
-    }
+    if (cursor.takeIf('\n')) break;
   }
   return TableRowNode(children: cells, start: start, end: cursor.position);
 }
